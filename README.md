@@ -1,4 +1,6 @@
-# Customer Support AI Assistant
+# Sun and Sun Support Assistant
+
+> **Phase 1: staff-only.** The assistant answers from one shared support inbox and one shared Drive folder. There is no customer-facing chat yet.
 
 An enterprise-grade Retrieval-Augmented Generation (RAG) pipeline for intelligent customer support, built as a master's thesis project. The system combines hybrid dense/sparse retrieval, a multi-intent classifier, LangGraph-orchestrated agents, and an LLM-as-a-Judge evaluation framework, all served through a FastAPI backend and a React/TypeScript frontend.
 
@@ -199,6 +201,10 @@ cp .env.example .env
 | `REDIS_URL` | Redis URL, e.g. `redis://localhost:6379/0` (optional) |
 | `LANGSMITH_API_KEY` | LangSmith key for tracing (optional) |
 | `JWT_SECRET` | Secret key for JWT token signing |
+| `SUPPORT_GMAIL_QUERY` | Gmail search query for the shared support inbox (required for crawls) |
+| `SUPPORT_DRIVE_FOLDER_ID` | Drive folder id of the shared folder (required for crawls) |
+| `SUPPORT_ESCALATION_EMAIL` | Address that receives escalation emails |
+| `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD` | SMTP account used to send escalation emails |
 
 Verify the PostgreSQL connection:
 
@@ -213,7 +219,7 @@ python connection.py
 ### Start the API server
 
 ```bash
-uvicorn file_processor.main:app --reload --host 0.0.0.0 --port 8000
+uvicorn file_processor.api:app --reload --host 0.0.0.0 --port 8000
 ```
 
 ### Start the frontend
@@ -230,7 +236,8 @@ The UI will be available at `http://localhost:5173` by default.
 Place your documents in the appropriate input directory and run the ingestion script:
 
 ```bash
-python scripts/ingest.py --source ./data/
+# Admin: start the Gmail and Drive crawls from the UI (Crawlers panel).
+# Scope is fixed by SUPPORT_GMAIL_QUERY and SUPPORT_DRIVE_FOLDER_ID in .env.
 ```
 
 ---
@@ -240,7 +247,7 @@ python scripts/ingest.py --source ./data/
 The system uses an LLM-as-a-Judge framework powered by **Qwen3-32B** via the Groq API. Evaluation metrics include faithfulness, answer relevance, and context recall, supplemented by ROUGE scores and NLTK-based text metrics.
 
 ```bash
-python scripts/evaluate.py
+python scripts/evaluate_rag.py
 ```
 
 > **Note on Groq rate limits:** The evaluation pipeline may hit HTTP 429 errors under high load. The system uses `tenacity` for automatic retries with exponential backoff. Consider batching evaluation runs or upgrading your Groq tier for large test sets.
