@@ -55,7 +55,7 @@ _MESSAGES: dict[str, str] = {
     "no_answer": (
         "I wasn't able to find a satisfactory answer to your question in our knowledge base. "
         "I'm escalating this to our support team who can assist you directly. "
-        "Please expect a response within 1 business day."
+        "I've notified the support team so someone can follow up."
     ),
     "low_quality": (
         "I want to make sure you get the most accurate help possible. "

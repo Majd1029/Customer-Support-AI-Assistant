@@ -514,6 +514,18 @@ async def judge_node(state: dict) -> dict:
 # Node 9 — Verdict aggregation
 # ─────────────────────────────────────────────────────────────────────────────
 
+def _notify_async(esc, question: str) -> None:
+    """Fire-and-forget escalation email on a daemon thread (never blocks the stream)."""
+    import threading
+    try:
+        from file_preparation.escalation.notifier import notify_escalation  # type: ignore
+        threading.Thread(
+            target=notify_escalation, args=(esc, question), daemon=True
+        ).start()
+    except Exception as exc:
+        logger.warning(f"[GRAPH] escalation notify not started: {exc}")
+
+
 def verdict_node(state: dict) -> dict:
     """
     Derive the final evaluation verdict and check post-generation escalation.
@@ -571,6 +583,7 @@ def verdict_node(state: dict) -> dict:
                 escalated      = True
                 escalation_obj = esc
                 write({"type": "escalation", **esc.to_dict()})
+                _notify_async(esc, state.get("question", ""))
         except Exception as exc:
             logger.warning(f"[GRAPH][VERDICT] escalation check failed: {exc}")
 
@@ -604,6 +617,7 @@ def pre_escalation_node(state: dict) -> dict:
     write({"type": "sources", "sources": [], "chunks_used": 0, "hops": 0})
     write({"type": "token",   "content": esc.message})
     write({"type": "escalation", **esc.to_dict()})
+    _notify_async(esc, state.get("question", ""))
 
     return {
         "answer":           esc.message,
