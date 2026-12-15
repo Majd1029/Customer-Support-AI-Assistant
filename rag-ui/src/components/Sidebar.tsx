@@ -69,7 +69,7 @@ export default function Sidebar({
             <BookOpen size={15} color="white" />
           </div>
           <span className="font-semibold text-sm" style={{ color: 'var(--text-on-dark)' }}>
-            CustomerAssist
+            Sun and Sun Support
           </span>
           <div className="ml-auto flex items-center gap-2">
             <StatusDot status={health} />
