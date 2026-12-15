@@ -56,13 +56,13 @@ load_dotenv(dotenv_path=Path(__file__).resolve().parent.parent.parent / ".env")
 # ---------------------------------------------------------------------------
 
 INTENTS = {
-    "how_to":             "User wants instructions or step-by-step guidance.",
+    "how_to":             "Colleague wants instructions or step-by-step guidance on a Sun and Sun process.",
     "troubleshooting":    "User is experiencing a bug, error, or malfunction.",
     "complaint":          "User is expressing frustration, dissatisfaction, or a complaint.",
     "billing":            "Question about charges, invoices, subscriptions, payments, or refunds.",
     "account":            "Question about account access, settings, deletion, security, or profile.",
     "escalation_request": "User explicitly requests to speak with a human agent or escalate the issue.",
-    "general":            "General product/service question that does not fit the above categories.",
+    "general":            "General Sun and Sun product, order or service question that does not fit the above categories.",
 }
 
 # Intents that trigger immediate escalation (before RAG)
