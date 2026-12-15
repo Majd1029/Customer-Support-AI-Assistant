@@ -3760,6 +3760,10 @@ def _run_crawler(job_id: str, source: str, kwargs: dict) -> None:
         _crawl_job_finish(job_id, "failed", error=str(exc))
 
 
+from file_processor.crawl_scope import (  # noqa: E402
+    CrawlScopeError, enforce_drive_scope, enforce_gmail_scope,
+)
+
 # ── Crawler endpoints ─────────────────────────────────────────────────────────
 
 @app.post("/crawl/gmail", dependencies=[Depends(require_admin)])
@@ -3777,8 +3781,11 @@ async def start_gmail_crawl(req: GmailCrawlRequest, background_tasks: Background
             status_code=503,
             detail="Google API client not installed. Run: pip install google-auth google-auth-oauthlib google-auth-httplib2 google-api-python-client",
         )
+    try:
+        config = enforce_gmail_scope(req.model_dump())
+    except CrawlScopeError as exc:
+        raise HTTPException(status_code=503, detail=str(exc))
     job_id = str(uuid.uuid4())[:8]
-    config = req.model_dump()
     _crawl_job_create(job_id, "gmail", config)
     background_tasks.add_task(_run_crawler, job_id, "gmail", config)
     return {"job_id": job_id, "status": "running", "poll_url": f"/crawl/status/{job_id}"}
@@ -3799,8 +3806,11 @@ async def start_drive_crawl(req: DriveCrawlRequest, background_tasks: Background
             status_code=503,
             detail="Google API client not installed. Run: pip install google-auth google-auth-oauthlib google-auth-httplib2 google-api-python-client",
         )
+    try:
+        config = enforce_drive_scope(req.model_dump())
+    except CrawlScopeError as exc:
+        raise HTTPException(status_code=503, detail=str(exc))
     job_id = str(uuid.uuid4())[:8]
-    config = req.model_dump()
     _crawl_job_create(job_id, "drive", config)
     background_tasks.add_task(_run_crawler, job_id, "drive", config)
     return {"job_id": job_id, "status": "running", "poll_url": f"/crawl/status/{job_id}"}
