@@ -6,7 +6,7 @@ Pre-retrieval query classification for the RAG Customer Support pipeline.
 Classifies every incoming question into one of 7 support intents and decides
 whether to escalate immediately (before any retrieval is attempted).
 
-Uses Groq llama-3.1-8b-instant — the fastest Groq model — to keep the
+Uses Groq qwen/qwen3.8-27b — the fastest Groq model — to keep the
 pre-retrieval latency under 300 ms on average.
 
 Intents
@@ -83,7 +83,7 @@ _FAST_ESCALATE_PATTERNS = re.compile(
 )
 
 # Groq model for intent classification — use fastest model on hot path
-_INTENT_MODEL = "llama-3.1-8b-instant"
+_INTENT_MODEL = "qwen/qwen3.8-27b"
 
 # Qwen3 think-tag stripper (in case model emits them)
 _THINK_RE = re.compile(r"<think>.*?</think>", re.DOTALL | re.IGNORECASE)
@@ -166,7 +166,7 @@ def classify_intent(
     Fast path: if the query matches a hard-coded escalation regex, the call
     returns immediately without hitting Groq (< 1 ms, no API cost).
 
-    Slow path: sends the query to Groq llama-3.1-8b-instant for classification
+    Slow path: sends the query to Groq qwen/qwen3.8-27b for classification
     and parses the JSON response.
 
     Falls back gracefully to intent="general", strategy="rag" on any error,
@@ -175,7 +175,7 @@ def classify_intent(
     Args:
         question:    The user's raw question string.
         groq_client: Optional pre-initialised Groq client.
-        model:       Groq model to use (default: llama-3.1-8b-instant).
+        model:       Groq model to use (default: qwen/qwen3.8-27b).
         timeout:     HTTP timeout in seconds.
 
     Returns:

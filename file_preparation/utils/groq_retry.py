@@ -10,7 +10,7 @@ from file_preparation.utils.groq_retry import call_groq_with_retry
 
 response_text = call_groq_with_retry(
     groq_client,
-    model="qwen/qwen3-32b",
+    model="qwen/qwen3.8-27b",
     prompt="Summarise this text…",
     max_tokens=512,
     temperature=0.0,
@@ -58,7 +58,7 @@ def call_groq_with_retry(
     groq_client:
         An initialised ``groq.Groq`` client instance.
     model:
-        Groq model identifier, e.g. ``"qwen/qwen3-32b"``.
+        Groq model identifier, e.g. ``"qwen/qwen3.8-27b"``.
     prompt:
         The user-turn prompt text.
     max_tokens:

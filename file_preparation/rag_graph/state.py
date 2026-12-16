@@ -72,6 +72,7 @@ class RAGState(TypedDict, total=False):
     model:          str
     generation_ms:  float
     token_counts:   Optional[dict]   # {"prompt": n, "completion": n, "total": n}
+    generation_error: Optional[str]
     no_answer:      bool
     citation_count: int
 

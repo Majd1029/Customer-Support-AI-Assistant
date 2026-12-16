@@ -43,7 +43,7 @@ PDF_DPI       = 150   # higher = better quality but slower (150 is a good balanc
 # llama-4-scout-17b-16e-instruct is Groq's multimodal model that accepts images.
 
 GROQ_OCR_API_KEY = os.getenv("GROQ_OCR_API_KEY") or os.getenv("GROQ_API_KEY", "")
-GROQ_OCR_MODEL   = os.getenv("GROQ_OCR_MODEL", "meta-llama/llama-4-scout-17b-16e-instruct")
+GROQ_OCR_MODEL   = os.getenv("GROQ_OCR_MODEL", "qwen/qwen3.8-27b")
 
 # ─── OCR Modes ────────────────────────────────────────────────────────────────
 
@@ -402,7 +402,7 @@ def ocr_image_bytes_gemma(
 
     Backend priority:
       1. Groq cloud API    — primary when GROQ_OCR_API_KEY (or GROQ_API_KEY) is set.
-                             Model: GROQ_OCR_MODEL (default: meta-llama/llama-4-scout-17b-16e-instruct)
+                             Model: GROQ_OCR_MODEL (default: qwen/qwen3.8-27b)
       2. Gemma4 via Ollama — local fallback (no API key needed, requires Ollama running)
 
     Args:

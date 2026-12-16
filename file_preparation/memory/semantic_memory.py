@@ -406,7 +406,7 @@ def semantic_memory_available() -> bool:
 # Auto-extraction — Sprint 5
 # ---------------------------------------------------------------------------
 
-_PREF_EXTRACT_MODEL   = "qwen/qwen3-32b"
+_PREF_EXTRACT_MODEL   = "qwen/qwen3.8-27b"
 _PREF_EXTRACT_TIMEOUT = 20      # seconds — runs on background path
 
 _PREF_EXTRACT_SYSTEM = (

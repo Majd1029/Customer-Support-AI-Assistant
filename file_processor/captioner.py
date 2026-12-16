@@ -2,7 +2,7 @@
 captioner.py — generates a textual description for each extracted image.
 
 Backend priority:
-  1. Groq  — meta-llama/llama-4-scout-17b-16e-instruct  (primary, cloud API)
+  1. Groq  — qwen/qwen3.8-27b  (primary, cloud API)
   2. LLaVA — local Ollama                                (automatic fallback)
 
 If Groq fails for any reason (API error, rate-limit, key missing), the

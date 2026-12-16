@@ -92,7 +92,7 @@ except ImportError:
 # ── Constants ─────────────────────────────────────────────────────────────────
 
 # Model used for HyDE expansion, query decomposition, multi-hop, and confidence
-_MODEL            = "meta-llama/llama-4-scout-17b-16e-instruct"
+_MODEL            = "qwen/qwen3.8-27b"
 _HYDE_MAX_TOKENS  = 256   # keep it short — just enough to anchor the embedding
 _MULTIHOP_MAX_TOKENS = 200   # raised from 120 — 120 could truncate two verbose queries
 _CONFIDENCE_MAX_TOKENS = 10   # we only need a single decimal number

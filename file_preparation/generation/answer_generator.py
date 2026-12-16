@@ -3,7 +3,7 @@ answer_generator.py — Answer Generation for Secure AI Assistant RAG Pipeline
 ==============================================================================
 
 Backend priority:
-  1. Groq API  — meta-llama/llama-4-scout-17b-16e-instruct  (primary, fast, large context)
+  1. Groq API  — qwen/qwen3.8-27b  (primary, fast, large context)
   2. Ollama    — qwen2.5:7b  (local fallback when Groq is unavailable / key not set)
 
 Sits between the retrieval layer (file_preparation/retrieval/retriever.py) and
@@ -38,7 +38,7 @@ Usage
 Environment variables (.env)
 -----------------------------
     GROQ_API_KEY           = gsk_...         (required for primary Groq backend)
-    GROQ_GENERATION_MODEL  = meta-llama/llama-4-scout-17b-16e-instruct  (override Groq model)
+    GROQ_GENERATION_MODEL  = qwen/qwen3.8-27b  (override Groq model)
     OLLAMA_BASE_URL        = http://localhost:11434
     QWEN_MODEL             = qwen2.5:7b      (override Ollama fallback model)
     ANSWER_MAX_TOKENS      = 1500
@@ -756,10 +756,10 @@ class OllamaBackend:
 
 
 # ---------------------------------------------------------------------------
-# Groq Backend (primary — meta-llama/llama-4-scout-17b-16e-instruct)
+# Groq Backend (primary — qwen/qwen3.8-27b)
 # ---------------------------------------------------------------------------
 
-_GROQ_MODEL_DEFAULT: str = os.getenv("GROQ_GENERATION_MODEL", "meta-llama/llama-4-scout-17b-16e-instruct")
+_GROQ_MODEL_DEFAULT: str = os.getenv("GROQ_GENERATION_MODEL", "qwen/qwen3.8-27b")
 """
 Primary Groq model for answer generation.
 Override with GROQ_GENERATION_MODEL in .env.
@@ -892,7 +892,7 @@ class AnswerGenerator:
     Primary entry point for answer generation.
 
     Backend priority:
-      1. Groq API  — meta-llama/llama-4-scout-17b-16e-instruct  (primary, requires GROQ_API_KEY)
+      1. Groq API  — qwen/qwen3.8-27b  (primary, requires GROQ_API_KEY)
       2. Ollama    — qwen2.5:7b  (local fallback, no API key needed)
     """
 

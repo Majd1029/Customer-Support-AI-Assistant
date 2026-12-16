@@ -12,7 +12,7 @@ Usage
 python file_preparation/evaluation/test_judge.py
 
 # Use a specific model
-python file_preparation/evaluation/test_judge.py --model qwen/qwen3-32b
+python file_preparation/evaluation/test_judge.py --model qwen/qwen3.8-27b
 
 # Test with a custom question / answer
 python file_preparation/evaluation/test_judge.py \\
