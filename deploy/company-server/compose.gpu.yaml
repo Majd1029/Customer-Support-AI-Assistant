@@ -1,0 +1,14 @@
+# Gives the model container the NVIDIA GPU without the NVIDIA container toolkit,
+# which would need a Docker restart and so interrupt other services.
+# Use only when a GPU share has been agreed. Enable in .env:
+#   COMPOSE_FILE=compose.yaml:compose.gpu.yaml
+services:
+  ollama:
+    devices:
+      - /dev/nvidia0
+      - /dev/nvidiactl
+      - /dev/nvidia-uvm
+    volumes:
+      - /usr/lib/x86_64-linux-gnu/libcuda.so.1:/usr/lib/x86_64-linux-gnu/libcuda.so.1:ro
+      - /usr/lib/x86_64-linux-gnu/libnvidia-ml.so.1:/usr/lib/x86_64-linux-gnu/libnvidia-ml.so.1:ro
+      - /usr/lib/x86_64-linux-gnu/libnvidia-ptxjitcompiler.so.1:/usr/lib/x86_64-linux-gnu/libnvidia-ptxjitcompiler.so.1:ro
