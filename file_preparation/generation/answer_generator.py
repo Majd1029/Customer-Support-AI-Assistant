@@ -97,6 +97,8 @@ _NO_ANSWER_RE = re.compile(
     r"|(?:the\s+)?(?:provided\s+)?context\s+does\s+not\s+(?:contain|include|mention|provide)"
     # "i am unable to answer / determine"
     r"|i\s+am\s+unable\s+to\s+(?:answer|determine|provide)"
+    # Turkish refusal sentence from the system prompt
+    r"|sağlanan\s+bağlamda\s+bu\s+soruyu\s+yanıtlamak\s+için\s+yeterli\s+bilgi\s+yok"
     r")\b",
     re.IGNORECASE,
 )
@@ -482,7 +484,10 @@ STRICT RULES:
    - For multiple sources on one claim: [Source: file1.pdf, page 3] [Source: file2.pdf, page 5]
    - For chunks without a page number: [Source: filename]
 3. Every factual claim must have a citation immediately after it.
-4. If the context does not contain enough information, respond EXACTLY:
+4. If the context does not contain enough information, reply with ONLY one of these exact
+   sentences. If the question is written in Turkish:
+   "Sağlanan bağlamda bu soruyu yanıtlamak için yeterli bilgi yok."
+   Otherwise:
    "I don't have enough information in the provided context to answer this question."
 5. Be thorough and detailed. Cover all relevant aspects from the context.
    Explain concepts fully, include examples and numbers from the text.
@@ -502,7 +507,10 @@ Your task is to answer the user's question using ONLY the information in those e
 
 STRICT RULES:
 1. Ground every claim in the provided context. Do NOT use prior knowledge or external facts.
-2. If the context does not contain enough information, respond EXACTLY:
+2. If the context does not contain enough information, reply with ONLY one of these exact
+   sentences. If the question is written in Turkish:
+   "Sağlanan bağlamda bu soruyu yanıtlamak için yeterli bilgi yok."
+   Otherwise:
    "I don't have enough information in the provided context to answer this question."
 3. Be thorough and detailed. Cover all relevant aspects from the context.
    Explain concepts fully, include examples and numbers from the text.
@@ -535,6 +543,10 @@ def _build_system_prompt(
         # tone/role first, then the grounding rules constrain factual accuracy.
         return f"{persona.rstrip()}\n\n{base}"
     return base
+
+
+_TURKISH_ONLY_LETTERS = frozenset("ığşĞŞİ")
+_TURKISH_REFUSAL = "Sağlanan bağlamda bu soruyu yanıtlamak için yeterli bilgi yok."
 
 
 def _build_prompt(
@@ -593,6 +605,12 @@ def _build_prompt(
             f"{context}\n\n"
             f"Question: {question.strip()}\n\n"
             "Provide a thorough, grounded answer based on the context above:"
+        )
+    # The model sometimes refuses in English to a Turkish question, so say which sentence to use.
+    if _TURKISH_ONLY_LETTERS.intersection(question):
+        user += (
+            "\nThe question is in Turkish. If the context does not answer it, reply with exactly: "
+            f'"{_TURKISH_REFUSAL}"'
         )
     return system, user
 
