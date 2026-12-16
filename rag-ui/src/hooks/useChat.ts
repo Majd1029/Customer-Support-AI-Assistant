@@ -82,7 +82,7 @@ export function useChat(userId: string, userToken: string = '', onAuthError?: ()
     memory:   true,
     judge:    false,
     multiHop: false,
-    limit:    5,
+    limit:    10,
   });
   const [scope, setScope] = useState<ScopeState>({ mode: 'all', doc: null });
   const [indexedDocs, setIndexedDocs] = useState<string[]>([]);
