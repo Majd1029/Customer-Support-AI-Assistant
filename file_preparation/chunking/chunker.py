@@ -259,6 +259,10 @@ def _extract_heading(text: str) -> str | None:
     return None
 
 
+# Bulleted or numbered line. Consecutive ones are kept in the same chunk.
+_LIST_ITEM_RE = re.compile(r'^(?:[•●○▪*\-]|\d{1,2}[.)])\s')
+
+
 # ── Sentence splitter ─────────────────────────────────────────────────────────
 
 def split_sentences(text: str) -> list[str]:
@@ -665,6 +669,16 @@ def chunk_text_blocks(
                 continue   # Headings are not emitted as chunks themselves
 
             tok = count_tokens(para)
+
+            if _LIST_ITEM_RE.match(para):
+                if pending_text and pending_tok + tok > max_tokens:
+                    _flush_pending()
+                if pending_text:
+                    pending_text += " " + para
+                    pending_tok  += tok
+                else:
+                    pending_pg, pending_text, pending_tok, pending_att = pg, para, tok, att_src
+                continue   # wait for the rest of the list before emitting
 
             if tok < MIN_PARA_TOKENS:
                 # Too short — merge with pending
@@ -1229,6 +1243,16 @@ def chunk_text_blocks_hierarchical(
                 continue
 
             tok = count_tokens(para)
+
+            if _LIST_ITEM_RE.match(para):
+                if pending_text and pending_tok + tok > max_tokens:
+                    _flush_pending()
+                if pending_text:
+                    pending_text += " " + para
+                    pending_tok  += tok
+                else:
+                    pending_pg, pending_text, pending_tok, pending_att = pg, para, tok, att_src
+                continue   # wait for the rest of the list before emitting
 
             if tok < MIN_PARA_TOKENS:
                 # Short paragraph — merge with pending

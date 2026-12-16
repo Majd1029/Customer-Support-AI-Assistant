@@ -38,8 +38,9 @@ from loguru import logger
 
 # ── Configuration ──────────────────────────────────────────────────────────────
 
-# Longueur minimale pour qu'un bloc soit conservé (en caractères)
-MIN_BLOCK_CHARS: int = 15
+# A block needs this many letters or digits to be kept. Kept low: short lines are
+# often section headings ("Services") or the last word of a wrapped line.
+MIN_BLOCK_CHARS: int = 3
 
 # Un bloc ne contenant que des chiffres/ponctuation est du bruit
 _NOISE_RE = re.compile(r'^[\d\s\.\,\;\:\!\?\-\—\–\(\)\[\]\{\}\/\\\|\'\"«»""''…†§%°#@&*+=~^`]+$')
@@ -63,6 +64,9 @@ _HYPHEN_BREAK_RE = re.compile(r'(\w)-\s*\n\s*(\w)')
 # Espaces multiples
 _MULTI_SPACE_RE = re.compile(r'[ \t]{2,}')
 
+# PDF bullet glyphs that have no text mapping come out as "(cid:127)"
+_UNMAPPED_BULLET_RE = re.compile(r'^\s*\(cid:\d+\)')
+
 # Ratio de similarité au-dessus duquel deux blocs sont considérés dupliqués
 SIMILARITY_THRESHOLD: float = 0.92
 
@@ -74,6 +78,7 @@ HEADER_FOOTER_MIN_OCCURRENCES: int = 3
 def _normalize_whitespace(text: str) -> str:
     """Supprime les caractères de contrôle et normalise les espaces."""
     text = _CTRL_RE.sub("", text)
+    text = _UNMAPPED_BULLET_RE.sub("•", text)
     text = _HYPHEN_BREAK_RE.sub(r'\1\2', text)   # recoller les mots coupés par tiret
     text = _MULTI_SPACE_RE.sub(" ", text)
     return text.strip()
@@ -84,7 +89,7 @@ def _is_noise(block: str) -> bool:
     stripped = block.strip()
     if not stripped:
         return True
-    if len(stripped) < MIN_BLOCK_CHARS:
+    if sum(c.isalnum() for c in stripped) < MIN_BLOCK_CHARS:
         return True
     if _PAGE_NUM_RE.match(stripped):
         return True
