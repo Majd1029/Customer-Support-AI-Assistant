@@ -1,0 +1,98 @@
+# Sun and Sun support assistant on a shared server.
+# Only the web container publishes a port, and only on 127.0.0.1.
+# Every service has a memory and CPU cap and a low CPU priority, and none uses the GPU.
+name: sunandsun-support
+
+x-shared: &shared
+  restart: unless-stopped
+  cpu_shares: 256
+  logging:
+    driver: json-file
+    options: { max-size: "10m", max-file: "3" }
+
+services:
+  web:
+    <<: *shared
+    build:
+      context: ../..
+      dockerfile: deploy/company-server/web.Dockerfile
+      args:
+        VITE_API_URL: http://localhost:${WEB_PORT:-8180}/api
+    image: sunandsun-support-web
+    ports: ["127.0.0.1:${WEB_PORT:-8180}:80"]
+    depends_on: [api]
+    mem_limit: 256m
+    cpus: 0.5
+
+  api:
+    <<: *shared
+    image: sunandsun-support-api
+    build:
+      context: ../..
+    environment:
+      PORT: 8080
+      JWT_SECRET: ${JWT_SECRET:?}
+      API_KEY: ${API_KEY:?}
+      PG_HOST: postgres
+      PG_PORT: 5432
+      PG_DB: csvstore
+      PG_USER: csvuser
+      PG_PASSWORD: ${PG_PASSWORD:?}
+      QDRANT_URL: http://qdrant:6333
+      OLLAMA_BASE_URL: http://ollama:11434
+      OLLAMA_HOST: http://ollama:11434
+      QWEN_MODEL: ${LLM_MODEL:-qwen2.5:7b}
+      CORS_ORIGINS: http://localhost:${WEB_PORT:-8180}
+      LANGCHAIN_TRACING_V2: "false"
+    volumes:
+      - uploads:/home/user/app/file_processor/uploads
+      - results:/home/user/app/file_processor/results
+      - csv_store:/home/user/app/file_processor/csv_store
+      - images:/home/user/app/file_processor/extracted_images
+    depends_on:
+      postgres: { condition: service_healthy }
+      qdrant: { condition: service_started }
+      ollama: { condition: service_started }
+    mem_limit: 12g
+    cpus: 6
+
+  ollama:
+    <<: *shared
+    image: ollama/ollama:latest
+    environment:
+      OLLAMA_MAX_LOADED_MODELS: 1
+      OLLAMA_NUM_PARALLEL: 1
+    volumes: ["ollama:/root/.ollama"]
+    mem_limit: 12g
+    cpus: 8
+
+  postgres:
+    <<: *shared
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: csvstore
+      POSTGRES_USER: csvuser
+      POSTGRES_PASSWORD: ${PG_PASSWORD:?}
+    volumes: ["pgdata:/var/lib/postgresql/data"]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U csvuser -d csvstore"]
+      interval: 10s
+      retries: 6
+    mem_limit: 1g
+    cpus: 1
+
+  qdrant:
+    <<: *shared
+    image: qdrant/qdrant:v1.17.1
+    volumes: ["qdrant:/qdrant/storage"]
+    mem_limit: 4g
+    cpus: 2
+
+volumes:
+  uploads:
+  results:
+  csv_store:
+  images:
+  ollama:
+  pgdata:
+  qdrant:
