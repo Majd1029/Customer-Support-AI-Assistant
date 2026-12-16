@@ -6,13 +6,14 @@ interface EvalPanelProps {
   evalState: EvalState;
 }
 
-type Verdict = 'pass' | 'fail' | 'low_confidence' | 'off_topic';
+type Verdict = 'pass' | 'fail' | 'low_confidence' | 'off_topic' | 'no_answer';
 
 const VERDICT_CONFIG: Record<string, { dot: string; bg: string; text: string; label: string }> = {
   pass:           { dot: 'var(--success)',  bg: 'var(--verdict-pass-bg)', text: 'var(--verdict-pass-fg)', label: 'Pass' },
   fail:           { dot: 'var(--danger)',   bg: 'var(--verdict-fail-bg)', text: 'var(--verdict-fail-fg)', label: 'Fail' },
   low_confidence: { dot: 'var(--warning)',  bg: 'var(--verdict-warn-bg)', text: 'var(--verdict-warn-fg)', label: 'Low confidence' },
   off_topic:      { dot: '#f97316',         bg: 'var(--verdict-info-bg)', text: 'var(--verdict-info-fg)', label: 'Off topic' },
+  no_answer:      { dot: 'var(--text-muted)', bg: 'var(--verdict-info-bg)', text: 'var(--verdict-info-fg)', label: 'Not in documents' },
 };
 
 function getVerdictConfig(verdict: string | null) {
