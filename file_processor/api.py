@@ -8,7 +8,9 @@ Usage:
 from __future__ import annotations
 
 import asyncio
+import hmac
 import json
+import secrets
 import os
 import shutil
 import threading
@@ -589,28 +591,6 @@ def _jobs_evict_expired() -> None:
 # Set API_KEY in .env to protect write/query endpoints.
 # If API_KEY is not set the server runs in open dev mode (no auth required).
 
-def _get_api_key() -> str | None:
-    """Read API_KEY from environment (loaded from .env at startup)."""
-    return os.environ.get("API_KEY")
-
-
-async def require_api_key(x_api_key: str | None = Header(default=None)) -> None:
-    """
-    FastAPI dependency — validate the X-API-Key request header.
-
-    Skipped entirely when API_KEY is not configured (dev / local mode).
-    Returns 401 when a key is configured but the header is missing or wrong.
-    """
-    server_key = _get_api_key()
-    if not server_key:
-        return   # dev mode — no auth required
-    if x_api_key != server_key:
-        raise HTTPException(
-            status_code=401,
-            detail="Invalid or missing API key. Set X-API-Key header.",
-        )
-
-
 # ── JWT user authentication dependencies ─────────────────────────────────────
 # These extract the current user from the Authorization: Bearer <token> header.
 # Use `require_user` on routes that need a logged-in user.
@@ -640,6 +620,39 @@ async def require_admin(user: dict = Depends(require_user)) -> dict:
     if user.get("role") != "admin":
         raise HTTPException(status_code=403, detail="Admin access required.")
     return user
+
+
+# ── Service key + login guards ───────────────────────────────────────────────
+# The crawlers call this API without a user login. They send X-API-Key, which is
+# API_KEY from .env if set, otherwise a random key that lives only in this process.
+_INTERNAL_KEY = secrets.token_urlsafe(32)
+
+
+def _service_key() -> str:
+    return os.environ.get("API_KEY") or _INTERNAL_KEY
+
+
+async def require_login(
+    x_api_key: str | None = Header(default=None),
+    user: Optional[dict] = Depends(optional_user),
+) -> dict:
+    """Require a logged-in user or the service key. Raises 401 otherwise."""
+    if x_api_key and hmac.compare_digest(x_api_key.encode(), _service_key().encode()):
+        return {"user_id": "__service__", "role": "admin"}
+    if user is None:
+        raise HTTPException(status_code=401, detail="Authentication required. Please log in.")
+    return user
+
+
+async def require_admin_or_service(principal: dict = Depends(require_login)) -> dict:
+    if principal.get("role") != "admin":
+        raise HTTPException(status_code=403, detail="Admin access required.")
+    return principal
+
+
+def _require_self_or_admin(principal: dict, user_id: str) -> None:
+    if principal.get("role") != "admin" and principal.get("user_id") != user_id:
+        raise HTTPException(status_code=403, detail="You can only access your own data.")
 
 
 # ── Routes ────────────────────────────────────────────────────────────────────
@@ -1001,7 +1014,7 @@ def _process_upload_background(
 
 # ── Task polling endpoint ────────────────────────────────────────────────────
 
-@app.get("/tasks/{job_id}")
+@app.get("/tasks/{job_id}", dependencies=[Depends(require_login)])
 async def get_task_status(job_id: str):
     """
     Poll the status of a background upload/processing job.
@@ -1025,7 +1038,7 @@ async def get_task_status(job_id: str):
     return JSONResponse(content=job)
 
 
-@app.post("/upload", dependencies=[Depends(require_api_key)])
+@app.post("/upload", dependencies=[Depends(require_admin_or_service)])
 async def upload(
     file:            UploadFile      = File(...),
     caption:         bool            = Form(True),
@@ -1271,7 +1284,7 @@ async def upload(
     return JSONResponse(content=data)
 
 
-@app.get("/results")
+@app.get("/results", dependencies=[Depends(require_admin_or_service)])
 async def list_results(offset: int = 0, limit: int = 50):
     """
     List previously processed files, sorted by modification time (newest first).
@@ -1307,7 +1320,7 @@ async def list_results(offset: int = 0, limit: int = 50):
     return {"total": total, "offset": offset, "limit": limit, "results": results}
 
 
-@app.get("/results/{filename}")
+@app.get("/results/{filename}", dependencies=[Depends(require_admin_or_service)])
 async def get_result(filename: str):
     """Fetch a specific result JSON."""
     path = RESULTS_DIR / filename
@@ -1316,7 +1329,7 @@ async def get_result(filename: str):
     return JSONResponse(content=json.loads(path.read_text(encoding="utf-8")))
 
 
-@app.delete("/results/{filename}", dependencies=[Depends(require_api_key)])
+@app.delete("/results/{filename}", dependencies=[Depends(require_admin_or_service)])
 async def delete_result(filename: str):
     """Delete a specific result."""
     path = RESULTS_DIR / filename
@@ -1333,7 +1346,7 @@ class QueryRequest(BaseModel):
     table: str | None = None   # None → auto-detect from question
 
 
-@app.post("/query", dependencies=[Depends(require_api_key)])
+@app.post("/query", dependencies=[Depends(require_login)])
 async def query_csv(req: QueryRequest):
     """
     Ask a natural language question against an imported CSV table.
@@ -1378,7 +1391,7 @@ async def query_csv(req: QueryRequest):
     })
 
 
-@app.get("/csv-tables")
+@app.get("/csv-tables", dependencies=[Depends(require_login)])
 async def csv_tables():
     """List all CSV tables currently imported in PostgreSQL."""
     if not CSV_ENABLED:
@@ -1457,7 +1470,7 @@ class SearchRequest(BaseModel):
     decompose:     bool                  = False   # decompose compound query into sub-queries (Groq)
 
 
-@app.get("/qdrant-status")
+@app.get("/qdrant-status", dependencies=[Depends(require_admin_or_service)])
 async def qdrant_status():
     """Check Qdrant connectivity using the cached client."""
     if not EMBEDDING_ENABLED or _qdrant_client is None:
@@ -1472,7 +1485,7 @@ async def qdrant_status():
         return {"enabled": False, "reason": str(e)}
 
 
-@app.get("/collection-stats")
+@app.get("/collection-stats", dependencies=[Depends(require_admin_or_service)])
 async def collection_stats(
     collection: str = _EMB_DEFAULT_COLLECTION if EMBEDDING_ENABLED else "documents",
 ):
@@ -1492,7 +1505,7 @@ async def collection_stats(
 
 # ── Backup / snapshot endpoints ───────────────────────────────────────────────
 
-@app.get("/backup")
+@app.get("/backup", dependencies=[Depends(require_admin_or_service)])
 async def list_backups(
     collection: str = _EMB_DEFAULT_COLLECTION if EMBEDDING_ENABLED else "documents",
 ):
@@ -1511,7 +1524,7 @@ async def list_backups(
     return JSONResponse(content={"collection": collection, "snapshots": snapshots})
 
 
-@app.post("/backup", dependencies=[Depends(require_api_key)])
+@app.post("/backup", dependencies=[Depends(require_admin_or_service)])
 async def create_backup(
     collection: str = _EMB_DEFAULT_COLLECTION if EMBEDDING_ENABLED else "documents",
 ):
@@ -1531,7 +1544,7 @@ async def create_backup(
     return JSONResponse(content=snapshot)
 
 
-@app.delete("/backup/{snapshot_name}", dependencies=[Depends(require_api_key)])
+@app.delete("/backup/{snapshot_name}", dependencies=[Depends(require_admin_or_service)])
 async def delete_backup(
     snapshot_name: str,
     collection:    str = _EMB_DEFAULT_COLLECTION if EMBEDDING_ENABLED else "documents",
@@ -1550,7 +1563,7 @@ async def delete_backup(
 
 # ── Memory session endpoints ──────────────────────────────────────────────────
 
-@app.post("/sessions", dependencies=[Depends(require_api_key)])
+@app.post("/sessions", dependencies=[Depends(require_login)])
 async def create_session():
     """
     Create a new conversation session.
@@ -1902,7 +1915,7 @@ async def admin_delete_user(user_id: str, admin: dict = Depends(require_admin)):
 # query params or request body to prevent cross-user data access.
 # ══════════════════════════════════════════════════════════════════════════════
 
-@app.get("/conversations")
+@app.get("/conversations", dependencies=[Depends(require_login)])
 async def list_conversations(current_user: dict = Depends(require_user)):
     """List the authenticated user's conversations (newest first)."""
     if not AUTH_ENABLED:
@@ -1913,7 +1926,7 @@ async def list_conversations(current_user: dict = Depends(require_user)):
     return {"conversations": sessions, "total": len(sessions)}
 
 
-@app.get("/conversations/{session_id}/messages")
+@app.get("/conversations/{session_id}/messages", dependencies=[Depends(require_login)])
 async def get_conversation_messages(
     session_id:   str,
     current_user: dict = Depends(require_user),
@@ -1934,7 +1947,7 @@ class SaveMessagesRequest(BaseModel):
     label:    str = ""
 
 
-@app.post("/conversations/{session_id}/messages")
+@app.post("/conversations/{session_id}/messages", dependencies=[Depends(require_login)])
 async def save_conversation_messages(
     session_id:   str,
     req:          SaveMessagesRequest,
@@ -1952,7 +1965,7 @@ async def save_conversation_messages(
     return {"ok": ok}
 
 
-@app.put("/conversations/{session_id}/label")
+@app.put("/conversations/{session_id}/label", dependencies=[Depends(require_login)])
 async def update_conversation_label(
     session_id:   str,
     body:         dict,
@@ -1969,7 +1982,7 @@ async def update_conversation_label(
     return {"ok": ok}
 
 
-@app.delete("/conversations/{session_id}")
+@app.delete("/conversations/{session_id}", dependencies=[Depends(require_login)])
 async def delete_conversation(
     session_id:   str,
     current_user: dict = Depends(require_user),
@@ -1982,7 +1995,7 @@ async def delete_conversation(
     return {"ok": ok}
 
 
-@app.post("/conversations/{session_id}/share")
+@app.post("/conversations/{session_id}/share", dependencies=[Depends(require_login)])
 async def share_conversation_endpoint(
     session_id:   str,
     current_user: dict = Depends(require_user),
@@ -2013,8 +2026,8 @@ async def get_shared_conversation_endpoint(share_token: str):
     return data
 
 
-@app.delete("/sessions/{session_id}", dependencies=[Depends(require_api_key)])
-async def delete_session(session_id: str, x_user_id: str = Header(default="")):
+@app.delete("/sessions/{session_id}", dependencies=[Depends(require_login)])
+async def delete_session(session_id: str, x_user_id: str = Header(default=""), principal: dict = Depends(require_login)):
     """
     Clear the conversation buffer for a session.
 
@@ -2025,6 +2038,8 @@ async def delete_session(session_id: str, x_user_id: str = Header(default="")):
         raise HTTPException(status_code=503, detail="Memory layer not available.")
     assert _mem_clear_session is not None
     user_id = x_user_id or session_id
+    if principal.get("role") != "admin":
+        user_id = principal["user_id"]
     try:
         deleted = _mem_clear_session(session_id, user_id)
     except PermissionError as exc:
@@ -2032,8 +2047,8 @@ async def delete_session(session_id: str, x_user_id: str = Header(default="")):
     return JSONResponse(content={"session_id": session_id, "turns_deleted": deleted})
 
 
-@app.get("/sessions/{session_id}", dependencies=[Depends(require_api_key)])
-async def get_session(session_id: str, x_user_id: str = Header(default="")):
+@app.get("/sessions/{session_id}", dependencies=[Depends(require_login)])
+async def get_session(session_id: str, x_user_id: str = Header(default=""), principal: dict = Depends(require_login)):
     """
     Inspect the conversation buffer for a session (debug / admin).
 
@@ -2050,6 +2065,8 @@ async def get_session(session_id: str, x_user_id: str = Header(default="")):
         raise HTTPException(status_code=503, detail="Memory layer not available.")
     assert _mem_read_buffer is not None
     user_id      = x_user_id or session_id
+    if principal.get("role") != "admin":
+        user_id = principal["user_id"]
     turns        = _mem_read_buffer(session_id, user_id)
     total_tokens = sum(t.token_count for t in turns)
     budget       = _MEM_TOKEN_BUDGET if _MEM_TOKEN_BUDGET else 1500
@@ -2077,8 +2094,8 @@ class SetFactRequest(BaseModel):
     value: str
 
 
-@app.get("/user-facts/{user_id}", dependencies=[Depends(require_api_key)])
-async def get_user_facts(user_id: str):
+@app.get("/user-facts/{user_id}", dependencies=[Depends(require_login)])
+async def get_user_facts(user_id: str, principal: dict = Depends(require_login)):
     """
     Return all stored key-value facts for a user.
 
@@ -2088,6 +2105,7 @@ async def get_user_facts(user_id: str):
 
     Response: { "user_id": str, "facts": { key: value, ... } }
     """
+    _require_self_or_admin(principal, user_id)
     if not MEMORY_ENABLED:
         raise HTTPException(status_code=503, detail="Memory layer not available.")
     assert _mem_get_facts is not None
@@ -2095,8 +2113,8 @@ async def get_user_facts(user_id: str):
     return JSONResponse(content={"user_id": user_id, "facts": facts})
 
 
-@app.post("/user-facts/{user_id}", dependencies=[Depends(require_api_key)])
-async def set_user_fact(user_id: str, req: SetFactRequest):
+@app.post("/user-facts/{user_id}", dependencies=[Depends(require_login)])
+async def set_user_fact(user_id: str, req: SetFactRequest, principal: dict = Depends(require_login)):
     """
     Manually set or overwrite a single user fact.
 
@@ -2105,6 +2123,7 @@ async def set_user_fact(user_id: str, req: SetFactRequest):
 
     Response: { "user_id": str, "key": str, "value": str }
     """
+    _require_self_or_admin(principal, user_id)
     if not MEMORY_ENABLED:
         raise HTTPException(status_code=503, detail="Memory layer not available.")
     key   = req.key.strip().lower()
@@ -2116,13 +2135,14 @@ async def set_user_fact(user_id: str, req: SetFactRequest):
     return JSONResponse(content={"user_id": user_id, "key": key, "value": value})
 
 
-@app.delete("/user-facts/{user_id}/{key}", dependencies=[Depends(require_api_key)])
-async def delete_user_fact(user_id: str, key: str):
+@app.delete("/user-facts/{user_id}/{key}", dependencies=[Depends(require_login)])
+async def delete_user_fact(user_id: str, key: str, principal: dict = Depends(require_login)):
     """
     Delete a single user fact by key.
 
     Response: { "user_id": str, "key": str, "deleted": bool }
     """
+    _require_self_or_admin(principal, user_id)
     if not MEMORY_ENABLED:
         raise HTTPException(status_code=503, detail="Memory layer not available.")
     assert _mem_delete_fact is not None
@@ -2130,13 +2150,14 @@ async def delete_user_fact(user_id: str, key: str):
     return JSONResponse(content={"user_id": user_id, "key": key, "deleted": deleted})
 
 
-@app.delete("/user-facts/{user_id}", dependencies=[Depends(require_api_key)])
-async def clear_all_user_facts(user_id: str):
+@app.delete("/user-facts/{user_id}", dependencies=[Depends(require_login)])
+async def clear_all_user_facts(user_id: str, principal: dict = Depends(require_login)):
     """
     Delete ALL facts for a user.
 
     Response: { "user_id": str, "deleted": int }
     """
+    _require_self_or_admin(principal, user_id)
     if not MEMORY_ENABLED:
         raise HTTPException(status_code=503, detail="Memory layer not available.")
     assert _mem_clear_user_facts is not None
@@ -2150,8 +2171,8 @@ class StorePreferenceRequest(BaseModel):
     text: str   # Free-text preference, e.g. "I prefer concise answers with code examples."
 
 
-@app.post("/user-memory/{user_id}", dependencies=[Depends(require_api_key)])
-async def store_user_preference(user_id: str, req: StorePreferenceRequest):
+@app.post("/user-memory/{user_id}", dependencies=[Depends(require_login)])
+async def store_user_preference(user_id: str, req: StorePreferenceRequest, principal: dict = Depends(require_login)):
     """
     Store a free-text preference statement for a user in semantic (Qdrant) memory.
 
@@ -2163,6 +2184,7 @@ async def store_user_preference(user_id: str, req: StorePreferenceRequest):
 
     Response: { "user_id": str, "preference_id": str, "text": str }
     """
+    _require_self_or_admin(principal, user_id)
     if not MEMORY_ENABLED:
         raise HTTPException(status_code=503, detail="Memory layer not available.")
     text = req.text.strip()
@@ -2177,12 +2199,11 @@ async def store_user_preference(user_id: str, req: StorePreferenceRequest):
     return JSONResponse(content={"user_id": user_id, "preference_id": pref_id, "text": text})
 
 
-@app.get("/user-memory/{user_id}", dependencies=[Depends(require_api_key)])
+@app.get("/user-memory/{user_id}", dependencies=[Depends(require_login)])
 async def recall_user_preferences(
     user_id: str,
     query:   str = "",
-    limit:   int = 5,
-):
+    limit:   int = 5, principal: dict = Depends(require_login)):
     """
     Recall the user's preferences most semantically relevant to ``query``.
 
@@ -2191,6 +2212,7 @@ async def recall_user_preferences(
     Response: { "user_id": str, "query": str, "preferences": [str, ...] }
     or, for list mode: { "user_id": str, "preferences": [{ preference_id, text, created_at }] }
     """
+    _require_self_or_admin(principal, user_id)
     if not MEMORY_ENABLED:
         raise HTTPException(status_code=503, detail="Memory layer not available.")
     if query.strip():
@@ -2201,33 +2223,35 @@ async def recall_user_preferences(
         return JSONResponse(content={"user_id": user_id, "preferences": prefs})
 
 
-@app.delete("/user-memory/{user_id}/{preference_id}", dependencies=[Depends(require_api_key)])
-async def delete_user_preference(user_id: str, preference_id: str):
+@app.delete("/user-memory/{user_id}/{preference_id}", dependencies=[Depends(require_login)])
+async def delete_user_preference(user_id: str, preference_id: str, principal: dict = Depends(require_login)):
     """
     Delete a single preference by its ID.
 
     Response: { "user_id": str, "preference_id": str, "deleted": bool }
     """
+    _require_self_or_admin(principal, user_id)
     if not MEMORY_ENABLED:
         raise HTTPException(status_code=503, detail="Memory layer not available.")
     deleted = _mem_delete_pref(user_id, preference_id) if _mem_delete_pref else False
     return JSONResponse(content={"user_id": user_id, "preference_id": preference_id, "deleted": deleted})
 
 
-@app.delete("/user-memory/{user_id}", dependencies=[Depends(require_api_key)])
-async def delete_all_user_preferences(user_id: str):
+@app.delete("/user-memory/{user_id}", dependencies=[Depends(require_login)])
+async def delete_all_user_preferences(user_id: str, principal: dict = Depends(require_login)):
     """
     Delete ALL preferences for a user from semantic memory.
 
     Response: { "user_id": str, "deleted": int }
     """
+    _require_self_or_admin(principal, user_id)
     if not MEMORY_ENABLED:
         raise HTTPException(status_code=503, detail="Memory layer not available.")
     count = _mem_delete_all_prefs(user_id) if _mem_delete_all_prefs else 0
     return JSONResponse(content={"user_id": user_id, "deleted": count})
 
 
-@app.post("/index", dependencies=[Depends(require_api_key)])
+@app.post("/index", dependencies=[Depends(require_admin_or_service)])
 async def index_document(req: IndexRequest):
     """
     Embed and index a previously processed result JSON into Qdrant.
@@ -2295,7 +2319,7 @@ async def index_document(req: IndexRequest):
     })
 
 
-@app.post("/search", dependencies=[Depends(require_api_key)])
+@app.post("/search", dependencies=[Depends(require_login)])
 async def search_documents(req: SearchRequest):
     """
     Hybrid semantic search across indexed documents.
@@ -2458,7 +2482,7 @@ def _build_rag_state(req: "AskRequest", current_user: Optional[dict]) -> dict:
     }
 
 
-@app.post("/ask", dependencies=[Depends(require_api_key), Depends(ask_concurrency_limit)])
+@app.post("/ask", dependencies=[Depends(require_login), Depends(ask_concurrency_limit)])
 async def ask(
     req:          AskRequest,
     background_tasks: BackgroundTasks,
@@ -2785,7 +2809,7 @@ async def ask(
     })
 
 
-@app.post("/ask/stream", dependencies=[Depends(require_api_key), Depends(ask_concurrency_limit)])
+@app.post("/ask/stream", dependencies=[Depends(require_login), Depends(ask_concurrency_limit)])
 async def ask_stream(
     req:          AskRequest,
     background_tasks: BackgroundTasks,
@@ -3208,7 +3232,7 @@ class FeedbackRequest(BaseModel):
     elapsed_ms:        float | None = None
 
 
-@app.post("/feedback", dependencies=[Depends(require_api_key)])
+@app.post("/feedback", dependencies=[Depends(require_login)])
 async def submit_feedback(req: FeedbackRequest):
     """
     Submit feedback for a completed support interaction.
@@ -3240,7 +3264,7 @@ async def submit_feedback(req: FeedbackRequest):
     return JSONResponse(content={"feedback_id": fid})
 
 
-@app.get("/feedback/summary")
+@app.get("/feedback/summary", dependencies=[Depends(require_admin_or_service)])
 async def feedback_summary():
     """
     Return aggregate statistics across all stored feedback.
@@ -3270,7 +3294,7 @@ async def feedback_summary():
     return JSONResponse(content=summary)
 
 
-@app.get("/feedback")
+@app.get("/feedback", dependencies=[Depends(require_admin_or_service)])
 async def list_feedback_entries(offset: int = 0, limit: int = 50):
     """
     Return recent feedback entries (newest first).
@@ -3289,7 +3313,7 @@ async def list_feedback_entries(offset: int = 0, limit: int = 50):
     return JSONResponse(content={"total": len(entries), "offset": offset, "limit": limit, "entries": entries})
 
 
-@app.get("/index/documents")
+@app.get("/index/documents", dependencies=[Depends(require_login)])
 async def list_indexed_documents(
     collection:   str  = _EMB_DEFAULT_COLLECTION if EMBEDDING_ENABLED else "documents",
     offset:       int  = 0,
@@ -3342,7 +3366,7 @@ async def list_indexed_documents(
     })
 
 
-@app.get("/documents/{doc_id}/chunks")
+@app.get("/documents/{doc_id}/chunks", dependencies=[Depends(require_login)])
 async def get_document_chunks(
     doc_id:     str,
     collection: str = _EMB_DEFAULT_COLLECTION if EMBEDDING_ENABLED else "documents",
@@ -3379,7 +3403,7 @@ async def get_document_chunks(
     })
 
 
-@app.delete("/index/{source:path}", dependencies=[Depends(require_api_key)])
+@app.delete("/index/{source:path}", dependencies=[Depends(require_admin_or_service)])
 async def delete_indexed_document(
     source:     str,
     collection: str = _EMB_DEFAULT_COLLECTION if EMBEDDING_ENABLED else "documents",
@@ -3435,7 +3459,7 @@ _OAUTH_STATES:  dict[str, bool] = {}
 # to avoid FastAPI duplicate-route warnings.
 
 
-@app.get("/auth/google/status")
+@app.get("/auth/google/status", dependencies=[Depends(require_admin_or_service)])
 async def auth_google_status(user_id: str):
     """
     Check whether a user has valid stored Google OAuth tokens.
@@ -3448,7 +3472,7 @@ async def auth_google_status(user_id: str):
     return {"connected": False}
 
 
-@app.delete("/auth/google/{user_id}")
+@app.delete("/auth/google/{user_id}", dependencies=[Depends(require_admin_or_service)])
 async def auth_google_revoke(user_id: str):
     """Remove stored Google OAuth tokens for a user (sign out from Google)."""
     removed = _GOOGLE_TOKENS.pop(user_id, None)
@@ -3596,7 +3620,7 @@ def _run_crawler(job_id: str, source: str, kwargs: dict) -> None:
     import time as _time
 
     api_url    = f"http://localhost:{os.environ.get('PORT', '8000')}"
-    api_key    = os.environ.get("API_KEY", "")
+    api_key    = _service_key()
     # Delay (seconds) between consecutive file uploads.  The async upload
     # worker pool (max 3) starts OCR/captioning immediately after each POST,
     # so submitting 78 files back-to-back saturates Windows' TCP socket

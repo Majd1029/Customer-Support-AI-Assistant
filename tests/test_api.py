@@ -297,43 +297,48 @@ class TestConversationEndpoints:
         assert del_resp.status_code == 200
 
 
+def _signed_in(role: str):
+    """Act as a signed-in user without creating an account."""
+    from file_processor import api
+    api.app.dependency_overrides[api.optional_user] = lambda: {"user_id": f"test-{role}", "role": role}
+    yield
+    api.app.dependency_overrides.pop(api.optional_user, None)
+
+
+@pytest.fixture
+def as_admin():
+    yield from _signed_in("admin")
+
+
+@pytest.fixture
+def as_user():
+    yield from _signed_in("user")
+
+
 # ─────────────────────────────────────────────────────────────────────────────
 # 5. Upload endpoint
 # ─────────────────────────────────────────────────────────────────────────────
 
 class TestUploadEndpoint:
-    def test_upload_txt_file(self, client, user_token):
+    def test_upload_txt_file(self, client, as_admin):
         """Upload a small text file and verify the response shape."""
-        if not user_token:
-            pytest.skip("No user token")
         content = b"This is a test document with multiple sentences. It should be chunked properly."
-        resp = client.post(
-            "/upload",
-            files={"file": ("test_doc.txt", io.BytesIO(content), "text/plain")},
-            headers={"Authorization": f"Bearer {user_token}"},
-        )
+        resp = client.post("/upload", files={"file": ("test_doc.txt", io.BytesIO(content), "text/plain")})
         # 200 on success, 503 if embedder is offline in CI
         assert resp.status_code in (200, 503)
         if resp.status_code == 200:
             data = resp.json()
             assert "source_file" in data or "chunks" in data or "type" in data
 
-    def test_upload_without_auth_uses_anonymous_owner(self, client):
-        """Uploads without JWT should succeed (open dev mode) and use empty owner_id."""
-        content = b"Anonymous upload test content."
-        resp = client.post(
-            "/upload",
-            files={"file": ("anon.txt", io.BytesIO(content), "text/plain")},
-        )
-        assert resp.status_code in (200, 503)
+    def test_upload_without_login_is_rejected(self, client):
+        resp = client.post("/upload", files={"file": ("anon.txt", io.BytesIO(b"x"), "text/plain")})
+        assert resp.status_code == 401
 
-    def test_upload_rejects_unsupported_extension(self, client, user_token):
+    def test_upload_rejects_unsupported_extension(self, client, as_admin):
         """Uploading an unsupported file type should return 415 or 400."""
-        content = b"<exe content>"
         resp = client.post(
             "/upload",
-            files={"file": ("malware.exe", io.BytesIO(content), "application/octet-stream")},
-            headers={"Authorization": f"Bearer {user_token}"} if user_token else {},
+            files={"file": ("malware.exe", io.BytesIO(b"<exe content>"), "application/octet-stream")},
         )
         assert resp.status_code in (400, 415, 422)
 
@@ -343,12 +348,12 @@ class TestUploadEndpoint:
 # ─────────────────────────────────────────────────────────────────────────────
 
 class TestCsvEndpoints:
-    def test_csv_tables_endpoint_exists(self, client):
+    def test_csv_tables_endpoint_exists(self, client, as_user):
         resp = client.get("/csv-tables")
         # 200 if CSV_ENABLED, 503 if not
         assert resp.status_code in (200, 503)
 
-    def test_query_endpoint_without_table_returns_400_or_503(self, client):
+    def test_query_endpoint_without_table_returns_400_or_503(self, client, as_user):
         resp = client.post("/query", json={"question": "What is the total?", "table": ""})
         assert resp.status_code in (400, 422, 503)
 
@@ -367,6 +372,6 @@ class TestIndexEndpoints:
         )
         assert resp.status_code in (200, 503)
 
-    def test_search_endpoint_returns_200_or_503(self, client):
+    def test_search_endpoint_returns_200_or_503(self, client, as_user):
         resp = client.post("/search", json={"query": "test query"})
         assert resp.status_code in (200, 503)

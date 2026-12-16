@@ -1,6 +1,7 @@
 import { useState, useCallback, useRef, useEffect } from 'react';
 import type { Message, Session, Settings, Source, EvalState, JudgeResult, ScopeState, MessageMetadata } from '../types';
 import { friendlyFetchError, friendlyError } from '../utils/errors';
+import { authHeader } from '../utils/auth';
 
 const API_URL = (import.meta.env.VITE_API_URL as string | undefined) ?? 'http://localhost:8000';
 const JSON_HEADERS = { 'Content-Type': 'application/json' };
@@ -227,7 +228,7 @@ export function useChat(userId: string, userToken: string = '', onAuthError?: ()
     try {
       const res = await fetch(`${API_URL}/sessions`, {
         method:  'POST',
-        headers: JSON_HEADERS,
+        headers: { ...JSON_HEADERS, ...authHeader() },
       });
       if (!res.ok) throw new Error('Non-OK');
       const data = (await res.json()) as { session_id: string };
@@ -657,7 +658,7 @@ export function useChat(userId: string, userToken: string = '', onAuthError?: ()
 
     fetch(`${API_URL}/feedback`, {
       method:  'POST',
-      headers: JSON_HEADERS,
+      headers: { ...JSON_HEADERS, ...authHeader() },
       body: JSON.stringify({
         question:     userMsg?.content   ?? '',
         answer:       assistantMsg.content,
