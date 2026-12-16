@@ -16,7 +16,7 @@ from fastapi.testclient import TestClient
 from file_processor import api
 
 PUBLIC = {
-    "/", "/health", "/supported-formats", "/shared/{share_token}",
+    "/", "/health", "/app-state", "/supported-formats", "/shared/{share_token}",
     "/auth/register", "/auth/login", "/auth/me", "/auth/google", "/auth/google/callback",
 }
 

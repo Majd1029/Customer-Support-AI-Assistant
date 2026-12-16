@@ -38,6 +38,7 @@ Public API
 
 from __future__ import annotations
 
+import os
 import json
 import re
 import uuid
@@ -71,7 +72,7 @@ except Exception as _qe:
     logger.warning(f"[SEM_MEM] Qdrant unavailable ({_qe}) — semantic memory disabled.")
 
 try:
-    from file_preparation.embedding.embedder import encode_query, encode  # type: ignore[import]
+    from file_preparation.embedding.backend import encode_query, encode  # type: ignore[import]
     _encode_query_fn    = encode_query
     _encode_fn          = encode
     _EMBEDDER_AVAILABLE = True
@@ -406,7 +407,7 @@ def semantic_memory_available() -> bool:
 # Auto-extraction — Sprint 5
 # ---------------------------------------------------------------------------
 
-_PREF_EXTRACT_MODEL   = "qwen/qwen3.8-27b"
+_PREF_EXTRACT_MODEL   = os.getenv("GROQ_MEMORY_MODEL", "qwen/qwen3.8-27b")  # override if Groq retires the model
 _PREF_EXTRACT_TIMEOUT = 20      # seconds — runs on background path
 
 _PREF_EXTRACT_SYSTEM = (
