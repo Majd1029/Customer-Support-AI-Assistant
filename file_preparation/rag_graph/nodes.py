@@ -496,8 +496,8 @@ async def judge_node(state: dict) -> dict:
       - alignment_score < 0.65 or confidence_score <= 0.72 (borderline).
     """
     write = _writer()
-    if state.get("generation_error"):
-        return {}
+    if state.get("generation_error") or state.get("no_answer"):
+        return {}   # nothing to grade
 
     try:
         from file_preparation.evaluation.judge import judge_answer  # type: ignore
@@ -566,6 +566,9 @@ def verdict_node(state: dict) -> dict:
     if failed:
         verdict  = "fail"
         feedback = "No answer was generated: the AI service returned an error."
+    elif state.get("no_answer"):
+        verdict  = "no_answer"
+        feedback = "The documents don't cover this question."
     elif alignment is not None and alignment < 0.30:
         verdict  = "off_topic"
         feedback = "Answer is not aligned with the question."
