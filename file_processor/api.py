@@ -2390,8 +2390,8 @@ _ALLOWED_LANGUAGE_HINTS: frozenset[str] = frozenset({"", "en", "fr", "ar"})
 class AskRequest(BaseModel):
     question:        str
     collection:      str                    = _EMB_DEFAULT_COLLECTION if EMBEDDING_ENABLED else "documents"
-    limit:           int                    = Field(5,    ge=1, le=20)   # number of chunks to retrieve
-    context_window:  int                    = Field(0,    ge=0, le=5)   # neighbor chunks to expand each result
+    limit:           int                    = Field(10,   ge=1, le=20)   # number of chunks to retrieve
+    context_window:  int                    = Field(1,    ge=0, le=5)   # neighbor chunks to expand each result
     filters:         dict | None            = None   # same filter syntax as /search
     source_filter:   SourceFilterModel | None = None # typed source / language / type filter
     min_score:       float | None           = Field(None, ge=0.0, le=1.0)
