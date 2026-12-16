@@ -4,6 +4,11 @@
 #   COMPOSE_FILE=compose.yaml:compose.gpu.yaml
 services:
   ollama:
+    environment:
+      # Without the toolkit the GPU kernels are compiled on first use, which takes minutes.
+      # Keeping the cache in the model volume pays that once per driver version.
+      CUDA_CACHE_PATH: /root/.ollama/cuda-cache
+      CUDA_CACHE_MAXSIZE: 4294967296
     devices:
       - /dev/nvidia0
       - /dev/nvidiactl
