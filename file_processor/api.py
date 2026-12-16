@@ -2401,7 +2401,7 @@ class AskRequest(BaseModel):
     mmr_lambda:      float                  = Field(0.5, ge=0.0, le=1.0)
     decompose:       bool                   = False
     multi_hop:       bool                   = False  # two-hop retrieval (entity follow-up via Groq)
-    max_tokens:      int                    = Field(1024, ge=64, le=4096)  # max answer tokens for the LLM
+    max_tokens:      int                    = Field(2048, ge=64, le=4096)  # max answer tokens for the LLM
     language_hint:   str                    = ""     # ISO 639-1 code — "fr", "ar", etc. (reply in that language)
     judge:           bool                   = False  # run LLM-as-a-Judge after generation
     reference:       str | None             = None   # ground-truth answer for correctness scoring

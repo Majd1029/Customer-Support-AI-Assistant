@@ -198,15 +198,17 @@ function processTextWithCitations(text: string, sources: Source[]): ReactNode[] 
 }
 
 // react-markdown v9 passes an extra `node` prop (the hast AST node) to every
-// custom component.  Destructure it out so it isn't spread onto the DOM <p>.
-type ParagraphProps = React.ComponentPropsWithoutRef<'p'> & { node?: unknown };
+// custom component.  Destructure it out so it isn't spread onto the DOM element.
+type BlockProps = React.HTMLAttributes<HTMLElement> & { node?: unknown };
 
-function CitationParagraph({
+// A paragraph, list item or table cell with its citation markers drawn as chips.
+function CitationBlock({
+  tag: Tag,
   children,
   node: _node,
   sources,
   ...rest
-}: ParagraphProps & { sources: Source[] }) {
+}: BlockProps & { tag: 'p' | 'li' | 'td'; sources: Source[] }) {
   const processNode = (n: ReactNode): ReactNode => {
     if (typeof n === 'string') {
       const parts = processTextWithCitations(n, sources);
@@ -218,11 +220,11 @@ function CitationParagraph({
   };
 
   return (
-    <p {...rest}>
+    <Tag {...rest}>
       {Array.isArray(children)
         ? children.map((c, i) => <span key={i}>{processNode(c as ReactNode)}</span>)
         : processNode(children)}
-    </p>
+    </Tag>
   );
 }
 
@@ -372,9 +374,9 @@ export default function MessageComponent({ message, username, onFeedback }: Mess
 
   // Build the markdown components map once per render, capturing message.sources
   const markdownComponents = useMemo(() => ({
-    p: (props: ParagraphProps) => (
-      <CitationParagraph {...props} sources={message.sources} />
-    ),
+    p:  (props: BlockProps) => <CitationBlock {...props} tag="p"  sources={message.sources} />,
+    li: (props: BlockProps) => <CitationBlock {...props} tag="li" sources={message.sources} />,
+    td: (props: BlockProps) => <CitationBlock {...props} tag="td" sources={message.sources} />,
   }), [message.sources]);
 
   return (
