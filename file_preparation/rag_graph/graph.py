@@ -48,7 +48,7 @@ Conditional edges
   after flatten_node    → finalize_node        if no chunks retrieved
                         → build_context_node   otherwise
 
-  after score_node      → judge_node           if explicit judge=True OR borderline scores
+  after score_node      → judge_node           if explicit judge=True
                         → verdict_node         otherwise
 
   after verdict_node    → finalize_node        (always — verdict may include escalation flag)
@@ -102,24 +102,10 @@ def _route_after_flatten(state: RAGState) -> str:
 
 def _route_after_score(state: RAGState) -> str:
     """
-    Fire the full LLM judge when:
-      - The caller explicitly requested it (judge=True), or
-      - The fast-path scores are borderline (possible quality issue).
-    Otherwise go straight to verdict aggregation.
+    Run the LLM judge only when the caller asks for it (judge=True). It costs
+    several LLM requests per answer, too many for a rate-limited plan.
     """
-    if state.get("judge"):
-        return "judge_node"
-
-    alignment  = state.get("alignment_score")
-    confidence = state.get("confidence_score")
-
-    borderline_alignment  = alignment  is not None and alignment  < 0.65
-    borderline_confidence = confidence is not None and confidence <= 0.72
-
-    if borderline_alignment or borderline_confidence:
-        return "judge_node"
-
-    return "verdict_node"
+    return "judge_node" if state.get("judge") else "verdict_node"
 
 
 # ─────────────────────────────────────────────────────────────────────────────

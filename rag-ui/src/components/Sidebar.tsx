@@ -356,11 +356,11 @@ function SettingsModal({
       .catch(() => {});
   }, []);
 
-  // Ensure memory, judge, and multi-hop are always on
+  // Memory is always on; judge and multi-hop stay off to save LLM requests
   useEffect(() => {
-    const needsUpdate = !settings.memory || !settings.judge || !settings.multiHop;
+    const needsUpdate = !settings.memory;
     if (needsUpdate) {
-      onSettingsChange({ ...settings, memory: true, judge: true, multiHop: true });
+      onSettingsChange({ ...settings, memory: true });
     }
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
