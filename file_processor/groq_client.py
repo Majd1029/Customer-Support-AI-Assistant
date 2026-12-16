@@ -13,7 +13,7 @@ from loguru import logger
 from tenacity import retry, stop_after_attempt, wait_exponential
 
 # ── Model ────────────────────────────────────────────────────────────────────
-GROQ_MODEL = "qwen/qwen3.8-27b"
+GROQ_MODEL = os.getenv("GROQ_CAPTION_MODEL", "qwen/qwen3.8-27b")
 
 # Dedicated captioning key gets its own 6 000 TPM free-tier pool.
 # Falls back to the master GROQ_API_KEY when unset — same pattern used
@@ -46,8 +46,8 @@ _client = None
 def _get_client():
     global _client
     if _client is None:
-        from groq import Groq
-        _client = Groq(api_key=GROQ_API_KEY)
+        from file_processor.vision_client import make_vision_client
+        _client = make_vision_client(GROQ_API_KEY)   # Groq, or VISION_API_BASE provider when set
     return _client
 
 
