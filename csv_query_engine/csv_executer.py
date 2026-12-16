@@ -66,6 +66,9 @@ DATABASE_URL = (
 
 
 # ── GROQ CLIENT ───────────────────────────────────────────────────────────────
+if not GROQ_API_KEY:
+    # api.py treats an ImportError as "CSV engine not available" and carries on.
+    raise ImportError("CSV engine needs GROQ_API_KEY or GROQ_CSV_API_KEY")
 _groq_client = Groq(api_key=GROQ_API_KEY)
 
 
