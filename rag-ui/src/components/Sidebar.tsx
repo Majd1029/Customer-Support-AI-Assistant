@@ -6,6 +6,7 @@ import {
 import type { Session, Settings, HealthStatus, User } from '../types';
 import StatusDot from './StatusDot';
 import CrawlersPanel from './CrawlersPanel';
+import { authHeader } from '../utils/auth';
 
 const API_URL = (import.meta.env.VITE_API_URL as string | undefined) ?? 'http://localhost:8000';
 
@@ -349,7 +350,7 @@ function SettingsModal({
 
   // Fetch document count when modal opens
   useEffect(() => {
-    fetch(`${API_URL}/index/documents?limit=1`)
+    fetch(`${API_URL}/index/documents?limit=1`, { headers: authHeader() })
       .then(r => r.ok ? r.json() : null)
       .then(d => { if (d?.total != null) setDocsIndexed(d.total); })
       .catch(() => {});

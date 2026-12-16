@@ -201,6 +201,7 @@ cp .env.example .env
 | `REDIS_URL` | Redis URL, e.g. `redis://localhost:6379/0` (optional) |
 | `LANGSMITH_API_KEY` | LangSmith key for tracing (optional) |
 | `JWT_SECRET` | Secret key for JWT token signing |
+| `API_KEY` | Service key for running the crawlers from the command line (optional; the UI crawls work without it) |
 | `SUPPORT_GMAIL_QUERY` | Gmail search query for the shared support inbox (required for crawls) |
 | `SUPPORT_DRIVE_FOLDER_ID` | Drive folder id of the shared folder (required for crawls) |
 | `SUPPORT_ESCALATION_EMAIL` | Address that receives escalation emails |

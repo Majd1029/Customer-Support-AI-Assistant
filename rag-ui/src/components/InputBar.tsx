@@ -5,6 +5,7 @@ import {
 } from 'lucide-react';
 import type { ScopeState } from '../types';
 import { friendlyFetchError, friendlyError } from '../utils/errors';
+import { authHeader } from '../utils/auth';
 
 const API_URL = (import.meta.env.VITE_API_URL as string | undefined) ?? 'http://localhost:8000';
 
@@ -112,7 +113,7 @@ export default function InputBar({
     try {
       const email = localStorage.getItem(googleEmailKey(userId)) ?? '';
       if (!email) return;
-      const r = await fetch(`${API_URL}/drive/files?owner_email=${encodeURIComponent(email)}&limit=500`);
+      const r = await fetch(`${API_URL}/drive/files?owner_email=${encodeURIComponent(email)}&limit=500`, { headers: authHeader() });
       if (!r.ok) return;
       const data = await r.json() as { files?: Array<{ name: string; is_public: boolean; allowed_users: string[] }> };
       const map: Record<string, DrivePermInfo> = {};
@@ -166,6 +167,7 @@ export default function InputBar({
 
       const uploadRes = await fetch(`${API_URL}/upload`, {
         method: 'POST',
+        headers: authHeader(),
         body:   formData,
       });
       if (!uploadRes.ok) {
@@ -193,7 +195,7 @@ export default function InputBar({
         const done = await new Promise<{ resultFile: string; alreadyIndexed: boolean }>((resolve, reject) => {
           const poll = async () => {
             try {
-              const pollRes = await fetch(`${API_URL}/tasks/${uploadData.job_id}`);
+              const pollRes = await fetch(`${API_URL}/tasks/${uploadData.job_id}`, { headers: authHeader() });
 
               if (pollRes.status === 404) {
                 clearInterval(pollIntervalRef.current!);
@@ -257,7 +259,7 @@ export default function InputBar({
         setUpload({ state: 'indexing', filename: file.name });
         const indexRes = await fetch(`${API_URL}/index`, {
           method:  'POST',
-          headers: { 'Content-Type': 'application/json' },
+          headers: { 'Content-Type': 'application/json', ...authHeader() },
           body:    JSON.stringify({ result_file: resultFile }),
         });
         if (!indexRes.ok) {
