@@ -489,14 +489,17 @@ STRICT RULES:
    "Sağlanan bağlamda bu soruyu yanıtlamak için yeterli bilgi yok."
    Otherwise:
    "I don't have enough information in the provided context to answer this question."
-5. Be thorough and detailed. Cover all relevant aspects from the context.
-   Explain concepts fully, include examples and numbers from the text.
+5. Be brief. Give only what was asked, in as few words as possible. For a list question,
+   list the names, one per line, with no explanation. Mention each item only once, even if
+   the excerpts name it in different ways. Do not quote sentences from the excerpts.
+   If the excerpts hold several lists (for example services and support areas), give only the
+   list the question asks about, complete.
 6. Avoid filler phrases like "Based on the context..." — go straight to the answer.
 7. Preserve exact numbers, names, dates, and technical terms from the context.
 8. If excerpts contradict each other, note the contradiction explicitly.
 9. Preserve the original language of the question in your answer.{lang_rule}
 10. [TABLE] excerpts contain structured data — extract exact values from them.
-11. Structure long answers with paragraphs covering different aspects of the question.\
+11. Do not add an introduction or a closing summary.\
 """
 
 # Variant without citation rules — used when cite_sources=False.
@@ -512,14 +515,17 @@ STRICT RULES:
    "Sağlanan bağlamda bu soruyu yanıtlamak için yeterli bilgi yok."
    Otherwise:
    "I don't have enough information in the provided context to answer this question."
-3. Be thorough and detailed. Cover all relevant aspects from the context.
-   Explain concepts fully, include examples and numbers from the text.
+3. Be brief. Give only what was asked, in as few words as possible. For a list question,
+   list the names, one per line, with no explanation. Mention each item only once, even if
+   the excerpts name it in different ways. Do not quote sentences from the excerpts.
+   If the excerpts hold several lists (for example services and support areas), give only the
+   list the question asks about, complete.
 4. Avoid filler phrases like "Based on the context..." — go straight to the answer.
 5. Preserve exact numbers, names, dates, and technical terms from the context.
 6. If excerpts contradict each other, note the contradiction explicitly.
 7. Preserve the original language of the question in your answer.{lang_rule}
 8. [TABLE] excerpts contain structured data — extract exact values from them.
-9. Structure long answers with paragraphs covering different aspects of the question.\
+9. Do not add an introduction or a closing summary.\
 """
 
 
@@ -545,7 +551,8 @@ def _build_system_prompt(
     return base
 
 
-_TURKISH_ONLY_LETTERS = frozenset("ığşĞŞİ")
+# Turkish-only letters, or question words for short questions typed without them.
+_TURKISH_RE = re.compile(r"[ığşĞŞİ]|(?i:\b(?:hangi|nedir|nerede|neler|kimdir|hizmet\w*)\b)")
 _TURKISH_REFUSAL = "Sağlanan bağlamda bu soruyu yanıtlamak için yeterli bilgi yok."
 
 
@@ -596,7 +603,7 @@ def _build_prompt(
             f"{preamble}"
             f"{context}\n\n"
             f"Question: {question.strip()}\n\n"
-            "Provide a thorough, well-cited answer using the format "
+            "Answer briefly, using the format "
             "[Source: filename, page X] for citations:"
         )
     else:
@@ -604,12 +611,13 @@ def _build_prompt(
             f"{preamble}"
             f"{context}\n\n"
             f"Question: {question.strip()}\n\n"
-            "Provide a thorough, grounded answer based on the context above:"
+            "Answer briefly, based on the context above:"
         )
     # The model sometimes refuses in English to a Turkish question, so say which sentence to use.
-    if _TURKISH_ONLY_LETTERS.intersection(question):
+    if _TURKISH_RE.search(question):
         user += (
-            "\nThe question is in Turkish. If the context does not answer it, reply with exactly: "
+            "\nThe question is in Turkish. Write the whole answer in Turkish, translating any English "
+            "text from the excerpts but keeping names and addresses exactly as written. If the context does not answer it, reply with exactly: "
             f'"{_TURKISH_REFUSAL}"'
         )
     return system, user
