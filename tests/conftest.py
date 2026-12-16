@@ -101,3 +101,16 @@ def registered_admin(auth_manager):
     user, err = auth_manager.create_admin_user("adminuser", "adminpass123", "admin@example.com")
     assert err is None, f"Admin creation failed: {err}"
     return user["token"], user
+
+
+# Tests must never create accounts in a real database.
+@pytest.fixture(scope="session", autouse=True)
+def _no_real_accounts():
+    import os
+    import file_processor.auth_manager as am
+    os.environ["ALLOW_SELF_REGISTER"] = "true"  # test_signup covers the closed default
+    import file_processor.conversation_store as cs
+    previous = am._PG_OK, cs._PG_OK
+    am._PG_OK = cs._PG_OK = False
+    yield
+    am._PG_OK, cs._PG_OK = previous
