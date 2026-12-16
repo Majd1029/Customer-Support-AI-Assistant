@@ -655,6 +655,11 @@ def _require_self_or_admin(principal: dict, user_id: str) -> None:
         raise HTTPException(status_code=403, detail="You can only access your own data.")
 
 
+def _self_register_allowed() -> bool:
+    """Public sign-up is off unless ALLOW_SELF_REGISTER=true."""
+    return os.environ.get("ALLOW_SELF_REGISTER", "").strip().lower() == "true"
+
+
 # ── Routes ────────────────────────────────────────────────────────────────────
 
 @app.get("/", response_class=HTMLResponse)
@@ -1599,6 +1604,8 @@ class LoginRequest(BaseModel):
 
 @app.post("/auth/register")
 async def auth_register(req: RegisterRequest):
+    if not _self_register_allowed():
+        raise HTTPException(403, "Sign-up is closed. Ask an admin to create your account.")
     if not AUTH_ENABLED:
         raise HTTPException(503, "Auth service unavailable")
     assert _auth_register is not None and _auth_verify_token is not None
@@ -1740,7 +1747,7 @@ async def auth_google_callback(code: str = "", error: str = "", state: str = "")
         if not google_id:
             raise ValueError("No sub in userinfo")
         assert _auth_google_user is not None
-        user = _auth_google_user(google_id, email, name)
+        user = _auth_google_user(google_id, email, name, allow_create=_self_register_allowed())
         if not user:
             raise ValueError("Failed to create/find Google user")
 

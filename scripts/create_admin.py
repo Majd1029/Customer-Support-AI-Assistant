@@ -33,7 +33,7 @@ if str(_ROOT) not in sys.path:
 from dotenv import load_dotenv
 load_dotenv(_ROOT / ".env")
 
-from file_processor.auth_manager import create_admin_user, login_user
+from file_processor.auth_manager import create_admin_user, create_staff_user, login_user
 
 
 def main() -> None:
@@ -43,6 +43,7 @@ def main() -> None:
     parser.add_argument("--username", default="admin",          help="Admin username (default: admin)")
     parser.add_argument("--password", default=None,             help="Admin password (prompted if omitted)")
     parser.add_argument("--email",    default="",               help="Admin email (optional)")
+    parser.add_argument("--staff",    action="store_true",      help="Create a normal staff user, not an admin")
     args = parser.parse_args()
 
     password = args.password
@@ -57,6 +58,14 @@ def main() -> None:
     if len(password) < 4:
         print("ERROR: Password must be at least 4 characters.", file=sys.stderr)
         sys.exit(1)
+
+    if args.staff:
+        user, err = create_staff_user(args.username, password, args.email)
+        if err or not user:
+            print(f"ERROR: {err}", file=sys.stderr)
+            sys.exit(1)
+        print(f"Staff user '{user['username']}' created.")
+        return
 
     print(f"\nCreating admin user '{args.username}'...")
     user, err = create_admin_user(args.username, password, args.email)

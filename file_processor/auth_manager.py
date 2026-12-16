@@ -275,8 +275,13 @@ def login_user(username_or_email: str, password: str) -> tuple[Optional[dict], O
     return {"user_id": uid, "username": uname, "email": em or "", "role": role, "token": token}, None
 
 
-def get_or_create_google_user(google_id: str, email: str, name: str) -> Optional[dict]:
-    """Find or create a user for a Google account. Returns user_dict or None on error."""
+def get_or_create_google_user(
+    google_id: str, email: str, name: str, allow_create: bool = True
+) -> Optional[dict]:
+    """Find or create a user for a Google account.
+
+    Returns user_dict, or None on error or when no account exists and allow_create is False.
+    """
     if _PG_OK:
         try:
             with _get_conn() as conn:
@@ -303,6 +308,8 @@ def get_or_create_google_user(google_id: str, email: str, name: str) -> Optional
                             )
                         else:
                             # 3. Create new user
+                            if not allow_create:
+                                return None
                             uid  = str(uuid.uuid4())
                             base = (name or email.split("@")[0]).replace(" ", "_")[:28]
                             uname = base
@@ -323,7 +330,14 @@ def get_or_create_google_user(google_id: str, email: str, name: str) -> Optional
             logger.error(f"[AUTH] google_user error: {e}")
             return None
     else:
-        found = next((u for u in _FALLBACK.values() if u.get("google_id") == google_id), None)
+        found = next(
+            (u for u in _FALLBACK.values()
+             if u.get("google_id") == google_id
+             or (email and (u.get("email") or "").lower() == email.lower())),
+            None,
+        )
+        if not found and not allow_create:
+            return None
         if found:
             uid, uname, em = found["user_id"], found["username"], found.get("email", "")
             role = found.get("role", "user")
@@ -356,6 +370,18 @@ def get_user_by_id(user_id: str) -> Optional[dict]:
         except Exception:
             pass
     return _FALLBACK.get(user_id)
+
+
+def create_staff_user(username: str, password: str, email: str = "") -> tuple[Optional[dict], Optional[str]]:
+    """Create a normal staff account (server-side only). Returns (user_dict, None) or (None, error)."""
+    token, err = _create_user_internal(username, password, email, role="user")
+    if err or not token:
+        return None, err
+    info = verify_token(token)
+    if not info:
+        return None, "Token verification failed after registration"
+    return {"user_id": info["user_id"], "username": info["username"],
+            "email": info.get("email", ""), "role": "user", "token": token}, None
 
 
 def create_admin_user(
