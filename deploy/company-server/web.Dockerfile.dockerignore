@@ -1,0 +1,6 @@
+**
+!rag-ui
+!deploy/company-server/nginx.conf
+rag-ui/node_modules
+rag-ui/dist
+rag-ui/.env*

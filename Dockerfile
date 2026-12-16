@@ -32,7 +32,10 @@ RUN python -c "from huggingface_hub import snapshot_download; snapshot_download(
     && rm -rf "$EMBEDDING_MODEL/.cache" && chown -R user:user /home/user/models
 
 COPY --chown=user . .
-RUN pip install --no-deps -e . && chown -R user:user /home/user/app
+# Created here so that volumes mounted on them belong to the app user, not root.
+RUN pip install --no-deps -e . \
+    && mkdir -p file_processor/uploads file_processor/results file_processor/csv_store file_processor/extracted_images \
+    && chown -R user:user /home/user/app
 
 USER user
 EXPOSE 8080
