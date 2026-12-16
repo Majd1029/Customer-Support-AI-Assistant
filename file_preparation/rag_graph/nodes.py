@@ -491,9 +491,7 @@ async def score_node(state: dict) -> dict:
 async def judge_node(state: dict) -> dict:
     """
     Full five-dimension LLM-as-a-Judge evaluation via qwen/qwen3.8-27b.
-    Only fires when:
-      - judge=True is explicitly set in the request, OR
-      - alignment_score < 0.65 or confidence_score <= 0.72 (borderline).
+    Only fires when judge=True is explicitly set in the request.
     """
     write = _writer()
     if state.get("generation_error") or state.get("no_answer"):
