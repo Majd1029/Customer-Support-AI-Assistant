@@ -37,7 +37,7 @@ class MemoryContext:
     user_id              : The authenticated user.
     turns                : Trimmed buffer turns (chronological, token-budget trimmed).
     rewritten_query      : Query after rewriting (may equal original if self-contained).
-    rewrite_tier         : Which rewrite tier was used ("skip" | "entity" | "llm").
+    rewrite_tier         : Which rewrite tier was used ("skip" | "llm" | "context").
     summary              : Rolling summary of older absorbed turns (None if not yet generated).
     user_facts           : Sprint 4 — structured key-value facts about the user (persists across sessions).
     recalled_preferences : Sprint 5 — semantically relevant free-text preferences recalled for this query.

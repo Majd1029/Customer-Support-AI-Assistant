@@ -22,6 +22,7 @@ import hashlib
 import hmac
 import json
 import os
+import secrets
 import uuid
 from datetime import datetime, timedelta, timezone
 from typing import Optional
@@ -33,7 +34,16 @@ load_dotenv(dotenv_path=Path(__file__).resolve().parent.parent / ".env", overrid
 from loguru import logger
 
 # ── JWT ───────────────────────────────────────────────────────────────────────
-JWT_SECRET       = os.getenv("JWT_SECRET", "dev-secret-change-me-in-production")
+def _load_jwt_secret() -> str:
+    """JWT_SECRET from the environment, else a throwaway one so logins cannot be forged."""
+    configured = os.getenv("JWT_SECRET", "").strip()
+    if configured:
+        return configured
+    logger.warning("[AUTH] JWT_SECRET is not set: using a random key, logins end on restart")
+    return secrets.token_urlsafe(48)
+
+
+JWT_SECRET       = _load_jwt_secret()
 JWT_ALGO         = "HS256"
 JWT_EXPIRY_HOURS = 720  # 30 days
 

@@ -348,12 +348,12 @@ class TestUploadEndpoint:
 # ─────────────────────────────────────────────────────────────────────────────
 
 class TestCsvEndpoints:
-    def test_csv_tables_endpoint_exists(self, client, as_user):
+    def test_csv_tables_endpoint_exists(self, client, as_admin):
         resp = client.get("/csv-tables")
         # 200 if CSV_ENABLED, 503 if not
         assert resp.status_code in (200, 503)
 
-    def test_query_endpoint_without_table_returns_400_or_503(self, client, as_user):
+    def test_query_endpoint_without_table_returns_400_or_503(self, client, as_admin):
         resp = client.post("/query", json={"question": "What is the total?", "table": ""})
         assert resp.status_code in (400, 422, 503)
 

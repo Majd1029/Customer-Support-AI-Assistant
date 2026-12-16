@@ -22,7 +22,7 @@ from pathlib import Path
 from typing import Any, Optional
 
 import httpx
-from fastapi import BackgroundTasks, Depends, FastAPI, File, Form, Header, HTTPException, UploadFile
+from fastapi import BackgroundTasks, Depends, FastAPI, File, Form, Header, HTTPException, Request, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, StreamingResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
@@ -30,6 +30,7 @@ from loguru import logger
 from pydantic import BaseModel, Field, field_validator
 
 from file_processor.extract import _to_dict, process_file
+from file_processor.login_limiter import LoginLimiter
 from file_processor.parser import SUPPORTED
 
 # ── Auth manager + conversation store (always available — PostgreSQL or in-process fallback)
@@ -662,6 +663,25 @@ async def require_admin_or_service(principal: dict = Depends(require_login)) -> 
 def _require_self_or_admin(principal: dict, user_id: str) -> None:
     if principal.get("role") != "admin" and principal.get("user_id") != user_id:
         raise HTTPException(status_code=403, detail="You can only access your own data.")
+
+
+def _scope_to_caller(principal: dict | None, collection: str, filters: dict | None) -> dict | None:
+    """
+    Limit a normal user to the document collection and to their own and shared
+    documents. Admins and the service key (no user) are not limited.
+    """
+    if not principal or principal.get("role") == "admin":
+        return filters
+    if collection != (_EMB_DEFAULT_COLLECTION if EMBEDDING_ENABLED else "documents"):
+        raise HTTPException(status_code=403, detail="You can only search the document collection.")
+    return {**(filters or {}), "owner_id": [principal["user_id"], "__global__"]}
+
+
+def _visible_chunks(principal: dict, chunks: list[dict]) -> list[dict]:
+    if principal.get("role") == "admin":
+        return chunks
+    allowed = {principal["user_id"], "__global__"}
+    return [c for c in chunks if c.get("owner_id") in allowed]
 
 
 def _self_register_allowed() -> bool:
@@ -1401,7 +1421,7 @@ class QueryRequest(BaseModel):
     table: str | None = None   # None → auto-detect from question
 
 
-@app.post("/query", dependencies=[Depends(require_login)])
+@app.post("/query", dependencies=[Depends(require_admin_or_service)])
 async def query_csv(req: QueryRequest):
     """
     Ask a natural language question against an imported CSV table.
@@ -1446,7 +1466,7 @@ async def query_csv(req: QueryRequest):
     })
 
 
-@app.get("/csv-tables", dependencies=[Depends(require_login)])
+@app.get("/csv-tables", dependencies=[Depends(require_admin_or_service)])
 async def csv_tables():
     """List all CSV tables currently imported in PostgreSQL."""
     if not CSV_ENABLED:
@@ -1669,14 +1689,22 @@ async def auth_register(req: RegisterRequest):
     return {"token": token, "user_id": info["user_id"], "username": info["username"], "email": info.get("email", ""), "role": info.get("role", "user")}
 
 
+_login_limiter = LoginLimiter()
+
+
 @app.post("/auth/login")
-async def auth_login(req: LoginRequest):
+async def auth_login(req: LoginRequest, request: Request):
     if not AUTH_ENABLED:
         raise HTTPException(503, "Auth service unavailable")
     assert _auth_login is not None
+    address = request.client.host if request.client else ""
+    if _login_limiter.is_blocked(req.username_or_email, address):
+        raise HTTPException(429, "Too many failed sign-ins. Try again in 15 minutes.")
     user, err = _auth_login(req.username_or_email, req.password)
     if err or not user:
+        _login_limiter.record_failure(req.username_or_email, address)
         raise HTTPException(401, err or "Unknown login error")
+    _login_limiter.reset(req.username_or_email, address)
     return user
 
 
@@ -2376,8 +2404,8 @@ async def index_document(req: IndexRequest):
     })
 
 
-@app.post("/search", dependencies=[Depends(require_login)])
-async def search_documents(req: SearchRequest):
+@app.post("/search")
+async def search_documents(req: SearchRequest, principal: dict = Depends(require_login)):
     """
     Hybrid semantic search across indexed documents.
 
@@ -2396,7 +2424,9 @@ async def search_documents(req: SearchRequest):
         raise HTTPException(status_code=422, detail="Query must not be empty.")
 
     sf = _build_source_filter(req.source_filter)
-    merged_filters = sf.to_filters(req.filters) if sf else req.filters
+    merged_filters = _scope_to_caller(
+        principal, req.collection, sf.to_filters(req.filters) if sf else req.filters
+    )
 
     try:
         results = _retr_retrieve(
@@ -2496,9 +2526,7 @@ def _build_rag_state(req: "AskRequest", current_user: Optional[dict]) -> dict:
     is_admin = (current_user or {}).get("role") == "admin"
 
     # Server-side RBAC filter — merged with any caller-supplied filters
-    rbac_filters = dict(req.filters or {})
-    if uid and not is_admin:
-        rbac_filters["owner_id"] = [uid, "__global__"]
+    rbac_filters = dict(_scope_to_caller(current_user, req.collection, req.filters) or {})
 
     sf = _build_source_filter(req.source_filter) if EMBEDDING_ENABLED else None
 
@@ -2649,11 +2677,8 @@ async def ask(
         })
 
     # ── Legacy inline pipeline (fallback when langgraph is not installed) ─────
-    _ask_uid      = current_user["user_id"] if current_user else None
-    _ask_is_admin = (current_user or {}).get("role") == "admin"
-    _ask_rbac_filters = dict(req.filters or {})
-    if _ask_uid and not _ask_is_admin:
-        _ask_rbac_filters["owner_id"] = [_ask_uid, "__global__"]
+    _ask_uid = current_user["user_id"] if current_user else None
+    _ask_rbac_filters = dict(_scope_to_caller(current_user, req.collection, req.filters) or {})
 
     _intent_result = None
     if req.support_mode and INTENT_ENABLED and _classify_intent is not None:
@@ -2954,16 +2979,13 @@ async def ask_stream(
     # ── Resolve caller identity + RBAC filter ────────────────────────────────
     # current_user comes from JWT; fall back to session_id as anonymous scope.
     _stream_uid      = current_user["user_id"] if current_user else None
-    _stream_is_admin = (current_user or {}).get("role") == "admin"
 
     # Build RBAC-aware retrieval filter:
     #   admin   → no owner restriction (sees all documents)
     #   user    → owner_id must be [user_id, '__global__']  (own docs + shared KB)
     # If the request already carries an explicit filter dict, merge into it;
     # admin-provided explicit filters are respected as-is.
-    _stream_rbac_filters = dict(req.filters or {})
-    if _stream_uid and not _stream_is_admin:
-        _stream_rbac_filters["owner_id"] = [_stream_uid, "__global__"]
+    _stream_rbac_filters = dict(_scope_to_caller(current_user, req.collection, req.filters) or {})
 
     # ── Memory context ────────────────────────────────────────────────────────
     _stream_mem_ctx = None
@@ -3390,6 +3412,7 @@ async def list_indexed_documents(
     assert _qdrant_client is not None
     limit    = min(limit, 200)
     uid      = current_user["user_id"]
+    _scope_to_caller(current_user, collection, None)   # rejects other collections
     is_admin = current_user.get("role") == "admin"
 
     # Admins see everything; regular users see their own + global KB
@@ -3423,9 +3446,10 @@ async def list_indexed_documents(
     })
 
 
-@app.get("/documents/{doc_id}/chunks", dependencies=[Depends(require_login)])
+@app.get("/documents/{doc_id}/chunks")
 async def get_document_chunks(
     doc_id:     str,
+    principal:  dict = Depends(require_login),
     collection: str = _EMB_DEFAULT_COLLECTION if EMBEDDING_ENABLED else "documents",
     limit:      int = 1000,
 ):
@@ -3450,6 +3474,7 @@ async def get_document_chunks(
         )
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"Failed to fetch chunks: {e}")
+    chunks = _visible_chunks(principal, chunks)
     if not chunks:
         raise HTTPException(status_code=404, detail=f"No chunks found for doc_id '{doc_id}'.")
     return JSONResponse(content={
