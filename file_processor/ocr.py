@@ -23,7 +23,7 @@ load_dotenv(dotenv_path=Path(__file__).resolve().parent.parent / ".env")
 # On Windows, set POPPLER_PATH in .env pointing to the Poppler bin/ folder.
 POPPLER_PATH: str | None = os.environ.get("POPPLER_PATH") or None
 
-_GROQ_OCR_MODEL   = "meta-llama/llama-4-scout-17b-16e-instruct"
+_GROQ_OCR_MODEL   = "qwen/qwen3.8-27b"
 _GROQ_OCR_PROMPT  = (
     "Extract ALL content from this image exactly as it appears.\n\n"
     "Rules:\n"

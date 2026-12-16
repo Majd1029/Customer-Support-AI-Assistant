@@ -20,7 +20,7 @@ Two evaluation modes (run each one independently):
     • Completeness      — all aspects of question covered (weight 0.15)
     • Citation Accuracy — [Source:] citations map to supporting chunks (weight 0.10)
     • Overall (weighted)— aggregated judge score (0–1)
-    Calls /ask with judge=True; the qwen/qwen3-32b judge is invoked via Groq.
+    Calls /ask with judge=True; the qwen/qwen3.8-27b judge is invoked via Groq.
 
 Optional ablation modes (for either evaluation):
   • no_prompt  — blank persona / no grounding rules, retrieval only
@@ -104,7 +104,7 @@ except ImportError:
 
 API_URL        = os.getenv("EVAL_API_URL", "http://localhost:8000")
 GROQ_API_KEY   = os.getenv("GROQ_API_KEY", "")
-GROQ_QA_MODEL  = "meta-llama/llama-4-scout-17b-16e-instruct"
+GROQ_QA_MODEL  = "qwen/qwen3.8-27b"
 QDRANT_URL     = os.getenv("QDRANT_URL", "http://localhost:6333")
 QDRANT_API_KEY = os.getenv("QDRANT_API_KEY") or None
 COLLECTION     = "documents"

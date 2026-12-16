@@ -20,7 +20,7 @@ Architecture
         → read_all_turns()         : get every turn without budget trimming
         → trim_buffer()            : identify which turns WOULD survive the budget
         → turns to summarise       : those NOT in the trim result (oldest evictable)
-        → Groq qwen/qwen3-32b      : generate compact summary (<= 200 words)
+        → Groq qwen/qwen3.8-27b      : generate compact summary (<= 200 words)
         → write_summary()          : persist updated rolling summary
         → absorb_turns()           : remove summarised turns from live buffer
 
@@ -71,7 +71,7 @@ from .buffer import (
 # Configuration
 # ---------------------------------------------------------------------------
 
-_SUMMARISE_MODEL    = "qwen/qwen3-32b"
+_SUMMARISE_MODEL    = "qwen/qwen3.8-27b"
 _SUMMARISE_TOKENS   = 512     # generous for a 200-word summary + Qwen3 thinking
 _SUMMARISE_TEMP     = 0.0     # deterministic
 _SUMMARISE_TIMEOUT  = 30      # fail fast — summarisation is not user-facing

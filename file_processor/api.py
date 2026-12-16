@@ -272,7 +272,7 @@ try:
     from file_preparation.evaluation import judge_answer as _judge_answer  # type: ignore[import]
     from file_preparation.evaluation import stream_comparison as _stream_comparison  # type: ignore[import]
     JUDGE_ENABLED = True
-    print("[JUDGE] LLM-as-a-Judge available (qwen/qwen3-32b via Groq).")
+    print("[JUDGE] LLM-as-a-Judge available (qwen/qwen3.8-27b via Groq).")
 except Exception as _judge_err:
     _judge_answer      = None   # type: ignore[assignment]
     _stream_comparison = None   # type: ignore[assignment]
@@ -302,7 +302,7 @@ try:
     from file_preparation.generation import get_generator as _seed_gen
     _seed_gen(_gen_api_key)
     GENERATION_ENABLED = True
-    _groq_model = os.environ.get("GROQ_GENERATION_MODEL", "qwen/qwen3-coder-480b-a35b-instruct")
+    _groq_model = os.environ.get("GROQ_GENERATION_MODEL", "qwen/qwen3.8-27b")
     if _gen_api_key:
         _key_label = "GROQ_GENERATION_API_KEY" if os.environ.get("GROQ_GENERATION_API_KEY") else "GROQ_API_KEY"
         print(f"[GEN] AnswerGenerator initialised (primary: Groq {_groq_model}; key: {_key_label}; fallback: Qwen2.5-7B via Ollama).")
@@ -735,7 +735,7 @@ async def health():
         api_key = os.getenv("GROQ_OCR_API_KEY") or os.getenv("GROQ_API_KEY", "")
         if not api_key:
             return {"status": "down", "error": "GROQ_OCR_API_KEY not set"}
-        ocr_model = os.getenv("GROQ_OCR_MODEL", "meta-llama/llama-4-scout-17b-16e-instruct")
+        ocr_model = os.getenv("GROQ_OCR_MODEL", "qwen/qwen3.8-27b")
         # Key presence is sufficient — Groq connectivity is already tested by check_groq()
         return {"status": "ok", "ocr_model": ocr_model}
 

@@ -51,7 +51,7 @@ def _writer():
 
 async def intent_node(state: dict) -> dict:
     """
-    Classify the user's intent via Groq llama-3.1-8b-instant.
+    Classify the user's intent via Groq qwen/qwen3.8-27b.
     A regex fast-path detects explicit escalation phrases in < 1 ms.
     Skipped entirely when support_mode=False.
     """
@@ -312,6 +312,7 @@ async def generate_node(state: dict) -> dict:
     loop = asyncio.get_event_loop()
     queue: asyncio.Queue = asyncio.Queue()
     full_answer_holder: list[str] = [""]
+    stream_error: list[str] = []
     t0 = time.monotonic()
 
     def _stream_worker() -> None:
@@ -321,6 +322,7 @@ async def generate_node(state: dict) -> dict:
                 loop.call_soon_threadsafe(queue.put_nowait, token)
         except Exception as exc:
             logger.error(f"[GRAPH][GENERATE] backend stream error: {exc}")
+            stream_error.append(str(exc))
         finally:
             loop.call_soon_threadsafe(queue.put_nowait, None)   # sentinel
 
@@ -338,6 +340,23 @@ async def generate_node(state: dict) -> dict:
     executor.shutdown(wait=False)
 
     generation_ms = (time.monotonic() - t0) * 1000
+    if stream_error:
+        message = ("The AI service could not generate an answer. Please try again, "
+                   "or check the server log if it keeps happening.")
+        # Keep any partial text the user already saw, then explain why it stopped.
+        shown = ("\n\n" if full_answer_holder[0] else "") + message
+        write({"type": "token", "content": shown})
+        return {
+            "answer":           full_answer_holder[0] + shown,
+            "sources":          [],
+            "backend":          backend_name,
+            "model":            backend.model,
+            "generation_ms":    round(generation_ms, 1),
+            "token_counts":     None,
+            "no_answer":        False,
+            "citation_count":   0,
+            "generation_error": stream_error[0],
+        }
     full_answer = full_answer_holder[0].strip()
     token_counts = getattr(backend, "last_token_counts", None) or {}
 
@@ -397,6 +416,8 @@ async def score_node(state: dict) -> dict:
     Emits eval_start + two eval_node events.
     """
     write = _writer()
+    if state.get("generation_error"):
+        return {"alignment_score": None, "confidence_score": None}
     question = state.get("retrieval_question") or state.get("question", "")
     answer   = state.get("answer", "")
 
@@ -469,12 +490,14 @@ async def score_node(state: dict) -> dict:
 
 async def judge_node(state: dict) -> dict:
     """
-    Full five-dimension LLM-as-a-Judge evaluation via qwen/qwen3-32b.
+    Full five-dimension LLM-as-a-Judge evaluation via qwen/qwen3.8-27b.
     Only fires when:
       - judge=True is explicitly set in the request, OR
       - alignment_score < 0.65 or confidence_score <= 0.72 (borderline).
     """
     write = _writer()
+    if state.get("generation_error"):
+        return {}
 
     try:
         from file_preparation.evaluation.judge import judge_answer  # type: ignore
@@ -539,7 +562,11 @@ def verdict_node(state: dict) -> dict:
     jr         = state.get("judge_result")
 
     # Verdict priority (mirrors comparison_graph_streaming.py aggregate_verdict)
-    if alignment is not None and alignment < 0.30:
+    failed = bool(state.get("generation_error"))
+    if failed:
+        verdict  = "fail"
+        feedback = "No answer was generated: the AI service returned an error."
+    elif alignment is not None and alignment < 0.30:
         verdict  = "off_topic"
         feedback = "Answer is not aligned with the question."
     elif jr is not None:
@@ -571,7 +598,7 @@ def verdict_node(state: dict) -> dict:
     # ── Post-generation escalation check ─────────────────────────────────
     escalated       = False
     escalation_obj  = None
-    if state.get("support_mode"):
+    if state.get("support_mode") and not failed:
         try:
             from file_preparation.escalation.handler import should_escalate  # type: ignore
             esc = should_escalate(

@@ -356,7 +356,7 @@ def main() -> None:
         # Metadata shown in the LangSmith UI
         metadata           = {
             "api_url":     API_URL,
-            "judge_model": os.getenv("JUDGE_MODEL", "qwen/qwen3-32b"),
+            "judge_model": os.getenv("JUDGE_MODEL", "qwen/qwen3.8-27b"),
             "sleep":       SLEEP_BETWEEN_RUNS,
         },
     )

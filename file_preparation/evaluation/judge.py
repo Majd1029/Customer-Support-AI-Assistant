@@ -4,11 +4,11 @@ file_preparation/evaluation/judge.py
 LLM-as-a-Judge evaluation layer for the Secure AI Assistant RAG pipeline.
 
 Evaluates generated RAG answers across six quality dimensions using the
-Groq API (qwen/qwen3-32b).  Uses the same `groq` SDK already installed for
+Groq API (qwen/qwen3.8-27b).  Uses the same `groq` SDK already installed for
 OCR, HyDE query expansion, and confidence scoring — no new dependencies.
 
 Configure via .env:
-    JUDGE_MODEL   = qwen/qwen3-32b   # override to any Groq-hosted model
+    JUDGE_MODEL   = qwen/qwen3.8-27b   # override to any Groq-hosted model
     JUDGE_API_KEY = gsk_...          # falls back to GROQ_API_KEY if not set
 
 Dimensions
@@ -83,7 +83,7 @@ from loguru import logger
 
 load_dotenv(dotenv_path=Path(__file__).resolve().parent.parent.parent / ".env")
 
-_DEFAULT_MODEL = "qwen/qwen3-32b"
+_DEFAULT_MODEL = "qwen/qwen3.8-27b"
 
 # Model: override via JUDGE_MODEL env var
 _JUDGE_MODEL: str = os.getenv("JUDGE_MODEL", _DEFAULT_MODEL)
@@ -669,7 +669,7 @@ def judge_answer(
     score_chunks      : When True, score each chunk individually for relevance.
                         Runs sequentially after the main dimensions. Adds
                         ~1-2 Groq calls per chunk — use with care on free tier.
-    model             : Groq model identifier (default: JUDGE_MODEL or qwen/qwen3-32b).
+    model             : Groq model identifier (default: JUDGE_MODEL or qwen/qwen3.8-27b).
     api_key           : Groq API key (falls back to JUDGE_API_KEY / GROQ_API_KEY).
     run_parallel      : Fire the main dimension calls concurrently (default True).
     max_context_chars : Character cap on the context block sent to the judge.

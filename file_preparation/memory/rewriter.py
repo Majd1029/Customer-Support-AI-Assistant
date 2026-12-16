@@ -101,7 +101,7 @@ _STOPWORDS: set[str] = {
 }
 
 # Model used for Tier-2 LLM rewriting via Groq
-_REWRITE_MODEL = "qwen/qwen3-32b"
+_REWRITE_MODEL = "qwen/qwen3.8-27b"
 _MAX_TOKENS    = 256   # short — we only need a single rewritten sentence
 _TEMPERATURE   = 0.0   # deterministic
 
