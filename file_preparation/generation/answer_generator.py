@@ -74,6 +74,8 @@ _OLLAMA_NUM_CTX        = 12288  # context window fed to Qwen2.5
 # ≈ 9900 tokens minimum. 12288 gives a comfortable margin; Qwen2.5-7B supports 32K.
 _OLLAMA_REPEAT_PENALTY = 1.1    # penalise repetition
 _OLLAMA_TOP_K          = 40     # top-k sampling
+# Thinking models (e.g. qwen3) reason before answering; "/no_think" is their switch to skip it.
+_OLLAMA_NO_THINK      = os.getenv("OLLAMA_NO_THINK", "").strip().lower() in ("1", "true", "yes")
 _OLLAMA_KEEP_ALIVE     = "30m"  # keep model in VRAM/RAM between requests
 
 # No-answer sentinel — matches rule 4 in the system prompt.
@@ -717,7 +719,7 @@ class OllamaBackend:
         messages = [{"role": "system", "content": system}]
         if history:
             messages.extend(history)
-        messages.append({"role": "user", "content": user})
+        messages.append({"role": "user", "content": user + ("\n/no_think" if _OLLAMA_NO_THINK else "")})
         response = self._client.chat(
             model      = self.model,
             messages   = messages,
@@ -751,7 +753,7 @@ class OllamaBackend:
         messages = [{"role": "system", "content": system}]
         if history:
             messages.extend(history)
-        messages.append({"role": "user", "content": user})
+        messages.append({"role": "user", "content": user + ("\n/no_think" if _OLLAMA_NO_THINK else "")})
         stream = self._client.chat(
             model      = self.model,
             messages   = messages,
