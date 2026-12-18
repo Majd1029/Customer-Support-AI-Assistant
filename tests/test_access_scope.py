@@ -13,6 +13,13 @@ USER  = {"user_id": "u1", "role": "user"}
 ADMIN = {"user_id": "a1", "role": "admin"}
 
 
+@pytest.fixture(autouse=True)
+def search_store_present():
+    """These tests are about who may search, so they must not need a running Qdrant."""
+    with patch.object(api, "_require_embedding"), patch.object(api, "_qdrant_client", object()):
+        yield
+
+
 @pytest.fixture
 def client():
     def as_(principal):
