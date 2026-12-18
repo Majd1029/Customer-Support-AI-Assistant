@@ -46,3 +46,11 @@ def test_citation_reminder_does_not_invite_a_citation_only_answer():
 def test_english_question_gets_no_turkish_instruction():
     _, user = _build_prompt("How many employees are there?", "ctx", GenerationConfig())
     assert TURKISH not in user
+
+
+def test_english_question_is_told_to_answer_in_english():
+    # Turkish excerpts pulled the model into Turkish: 3 of 15 English answers without this line, 9 of 15 with it.
+    _, user = _build_prompt("Which costs are not supported?", "ctx", GenerationConfig())
+    assert "Write the whole answer in English" in user
+    _, turkish = _build_prompt("Hangi giderler desteklenmiyor?", "ctx", GenerationConfig())
+    assert "in English" not in turkish

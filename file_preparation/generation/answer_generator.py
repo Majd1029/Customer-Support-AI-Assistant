@@ -620,6 +620,11 @@ def _build_prompt(
             "\nThe question is in Turkish. Write the whole answer in Turkish, translating any English "
             "text from the excerpts but keeping names and addresses exactly as written."
         )
+    else:
+        user += (
+            "\nThe question is in English. Write the whole answer in English, translating any Turkish "
+            "text from the excerpts but keeping names exactly as written."
+        )
     return system, user
 
 
