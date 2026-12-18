@@ -108,3 +108,12 @@ def test_a_missing_folder_is_an_error_not_an_empty_success(tmp_path):
 
 def test_source_name_flattens_folders():
     assert source_name("hr/policies/leave.pdf") == "hr - policies - leave.pdf"
+
+
+def test_an_upload_that_produced_no_pieces_is_a_failure():
+    from file_processor.folder_ingest import check_upload_reply
+    check_upload_reply({"stats": {"total_chunks": 3}})
+    with pytest.raises(RuntimeError, match="no text"):
+        check_upload_reply({"stats": {"total_chunks": 0}})
+    with pytest.raises(RuntimeError, match="no text"):
+        check_upload_reply({})
