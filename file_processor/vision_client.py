@@ -13,6 +13,7 @@ accepts images — e.g. Google Gemini's free tier:
 The returned client exposes the same ``client.chat.completions.create(...)``
 call as the Groq SDK, so call sites only swap how the client is built.
 
+    VISION_REASONING_EFFORT  e.g. "none" to switch off thinking on a local model.
     VISION_MIN_TOKENS  floor for max_tokens on the external provider (default 1024).
                        "Thinking" models count reasoning tokens against
                        max_tokens; the small caps tuned for Groq (e.g. 120 for
@@ -28,6 +29,9 @@ VISION_API_BASE   = os.getenv("VISION_API_BASE", "").strip()
 VISION_API_KEY    = os.getenv("VISION_API_KEY", "").strip()
 VISION_MODEL      = os.getenv("VISION_MODEL", "").strip()
 VISION_MIN_TOKENS = int(os.getenv("VISION_MIN_TOKENS", "1024"))
+# Set to "none" for a local "thinking" model (e.g. qwen3.5 on Ollama) so its reasoning
+# does not use up the answer length. Empty = send nothing.
+VISION_REASONING_EFFORT = os.getenv("VISION_REASONING_EFFORT", "").strip()
 
 
 def external_vision_enabled() -> bool:
@@ -52,6 +56,8 @@ class _Completions:
         kwargs["model"] = VISION_MODEL
         if kwargs.get("max_tokens") is not None:
             kwargs["max_tokens"] = max(int(kwargs["max_tokens"]), VISION_MIN_TOKENS)
+        if VISION_REASONING_EFFORT:
+            kwargs["extra_body"] = {"reasoning_effort": VISION_REASONING_EFFORT}
         return self._client.chat.completions.create(**kwargs)
 
 

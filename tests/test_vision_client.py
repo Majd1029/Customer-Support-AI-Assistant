@@ -68,3 +68,13 @@ def test_external_keeps_larger_token_limits(external):
 def test_external_counts_as_available_without_groq_key(external):
     assert vc.external_vision_enabled()
     assert vc.vision_available("")
+
+
+def test_reasoning_effort_is_sent_only_when_configured(external, monkeypatch):
+    monkeypatch.setattr(vc, "VISION_REASONING_EFFORT", "none")
+    vc.make_vision_client(None).chat.completions.create(model="ignored", max_tokens=10, messages=[])
+    assert external["create"]["extra_body"] == {"reasoning_effort": "none"}
+    external.clear()
+    monkeypatch.setattr(vc, "VISION_REASONING_EFFORT", "")
+    vc.make_vision_client(None).chat.completions.create(model="ignored", max_tokens=10, messages=[])
+    assert "extra_body" not in external["create"]
