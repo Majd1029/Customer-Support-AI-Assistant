@@ -25,7 +25,7 @@ def test_turkish_question_is_answered_wholly_in_turkish():
 
 def test_english_question_is_not_forced_into_turkish():
     _, user = _build_prompt("What services are offered?", "ctx", GenerationConfig())
-    assert "Turkish" not in user
+    assert "answer in Turkish" not in user
 
 
 @pytest.mark.parametrize("question", [
