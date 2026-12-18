@@ -45,6 +45,9 @@ services:
       CORS_ORIGINS: http://localhost:${WEB_PORT:-8180}
       LANGCHAIN_TRACING_V2: "false"
       SUPPORT_KNOWLEDGE_DIR: /data/knowledge
+      # Local re-ranker (only used when a request sets rerank). Default model unchanged.
+      RERANKER_MODEL: ${RERANKER_MODEL:-jinaai/jina-reranker-v2-base-multilingual}
+      LOCAL_MODEL_DIR: ${RERANKER_DIR:-/data/rerank-models/none}
       # Reading scanned pages and images with a model that runs on this server.
       VISION_API_BASE: http://ollama:11434/v1
       VISION_API_KEY: local   # not a secret; the local model service ignores it
@@ -54,6 +57,7 @@ services:
       # Documents to load into the knowledge base. Read-only: nothing here can be changed or deleted.
       # Point KNOWLEDGE_DIR (in .env) at another folder once its owner agrees.
       - ${KNOWLEDGE_DIR:-./knowledge}:/data/knowledge:ro
+      - rerank_models:/data/rerank-models:ro
       - uploads:/home/user/app/file_processor/uploads
       - results:/home/user/app/file_processor/results
       - csv_store:/home/user/app/file_processor/csv_store
@@ -105,3 +109,4 @@ volumes:
   ollama:
   pgdata:
   qdrant:
+  rerank_models:

@@ -68,7 +68,8 @@ _JINA_API_MODEL  = "jina-reranker-v2-base-multilingual"
 _JINA_API_TIMEOUT = 30   # seconds
 
 # ── Local model constants ─────────────────────────────────────────────────────
-_RERANKER_HF_NAME  = "jinaai/jina-reranker-v2-base-multilingual"
+# Any sentence-transformers cross-encoder works, e.g. BAAI/bge-reranker-v2-m3.
+_RERANKER_HF_NAME  = os.getenv("RERANKER_MODEL", "jinaai/jina-reranker-v2-base-multilingual")
 
 _LOCAL_MODEL_DIR: str = os.getenv(
     "LOCAL_MODEL_DIR",
