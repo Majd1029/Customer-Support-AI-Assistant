@@ -18,7 +18,7 @@ from pathlib import Path
 import httpx
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
-from file_processor.folder_ingest import ingest_folder  # noqa: E402
+from file_processor.folder_ingest import check_upload_reply, ingest_folder  # noqa: E402
 
 
 def main() -> int:
@@ -43,6 +43,7 @@ def main() -> int:
                 files={"file": (name, handle)}, data={"caption": "false", "is_public": "true"},
             )
         reply.raise_for_status()
+        check_upload_reply(reply.json())
         print(f"  uploaded {name}")
 
     def remove(name: str) -> None:

@@ -34,6 +34,12 @@ def source_name(relative_path: str) -> str:
     return " - ".join(Path(relative_path).parts)
 
 
+def check_upload_reply(reply: dict) -> None:
+    """The upload endpoint answers 200 even when nothing could be read (e.g. a scan without OCR)."""
+    if int((reply.get("stats") or {}).get("total_chunks") or 0) == 0:
+        raise RuntimeError("no text could be read from the file (a scan needs text recognition)")
+
+
 def _sha256(path: Path) -> str:
     digest = hashlib.sha256()
     with path.open("rb") as handle:
