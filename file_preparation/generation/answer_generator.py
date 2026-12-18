@@ -553,7 +553,6 @@ def _build_system_prompt(
 
 # Turkish-only letters, or question words for short questions typed without them.
 _TURKISH_RE = re.compile(r"[ığşĞŞİ]|(?i:\b(?:hangi|nedir|nerede|neler|kimdir|hizmet\w*)\b)")
-_TURKISH_REFUSAL = "Sağlanan bağlamda bu soruyu yanıtlamak için yeterli bilgi yok."
 
 
 def _build_prompt(
@@ -603,8 +602,8 @@ def _build_prompt(
             f"{preamble}"
             f"{context}\n\n"
             f"Question: {question.strip()}\n\n"
-            "Answer briefly, using the format "
-            "[Source: filename, page X] for citations:"
+            "Answer briefly, then put "
+            "[Source: filename, page X] after each claim:"
         )
     else:
         user = (
@@ -613,12 +612,13 @@ def _build_prompt(
             f"Question: {question.strip()}\n\n"
             "Answer briefly, based on the context above:"
         )
-    # The model sometimes refuses in English to a Turkish question, so say which sentence to use.
+    # The model sometimes answers a Turkish question in English. Do not repeat the refusal sentence
+    # here: at the end of the prompt it made the model refuse questions the documents answer
+    # (rule 4 of the system prompt already gives it).
     if _TURKISH_RE.search(question):
         user += (
             "\nThe question is in Turkish. Write the whole answer in Turkish, translating any English "
-            "text from the excerpts but keeping names and addresses exactly as written. If the context does not answer it, reply with exactly: "
-            f'"{_TURKISH_REFUSAL}"'
+            "text from the excerpts but keeping names and addresses exactly as written."
         )
     return system, user
 
