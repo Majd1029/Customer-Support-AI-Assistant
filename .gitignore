@@ -219,3 +219,7 @@ test_*.eml
 #  LATEX REPORT (generated output — keep sources, ignore compiled artefacts)
 # ─────────────────────────────────────────────────────────────────────────────
 latex_report/
+
+# Company documents copied here for the assistant must never be committed.
+deploy/company-server/knowledge/*
+!deploy/company-server/knowledge/.gitkeep

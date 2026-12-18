@@ -44,7 +44,11 @@ services:
       QWEN_MODEL: ${LLM_MODEL:-qwen2.5:7b}
       CORS_ORIGINS: http://localhost:${WEB_PORT:-8180}
       LANGCHAIN_TRACING_V2: "false"
+      SUPPORT_KNOWLEDGE_DIR: /data/knowledge
     volumes:
+      # Documents to load into the knowledge base. Read-only: nothing here can be changed or deleted.
+      # Point KNOWLEDGE_DIR (in .env) at another folder once its owner agrees.
+      - ${KNOWLEDGE_DIR:-./knowledge}:/data/knowledge:ro
       - uploads:/home/user/app/file_processor/uploads
       - results:/home/user/app/file_processor/results
       - csv_store:/home/user/app/file_processor/csv_store
