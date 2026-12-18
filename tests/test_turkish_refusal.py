@@ -29,9 +29,18 @@ def test_normal_turkish_answers_are_not_refusals(text):
     assert not _NO_ANSWER_RE.search(text)
 
 
-def test_turkish_question_is_told_which_sentence_to_use():
+def test_turkish_question_is_told_to_answer_in_turkish_without_the_refusal_sentence():
+    # Repeating the refusal sentence at the end made the model refuse questions the documents answer
+    # (0 of 3 answered, against 3 of 3 without it); the system prompt already names it.
     _, user = _build_prompt("Sun & Sun'ın kaç çalışanı var?", "ctx", GenerationConfig())
-    assert TURKISH in user
+    assert "Write the whole answer in Turkish" in user
+    assert TURKISH not in user
+
+
+def test_citation_reminder_does_not_invite_a_citation_only_answer():
+    _, user = _build_prompt("Which law applies?", "ctx", GenerationConfig())
+    assert "after each claim" in user
+    assert "for citations" not in user
 
 
 def test_english_question_gets_no_turkish_instruction():
