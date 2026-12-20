@@ -553,8 +553,29 @@ def _build_system_prompt(
     return base
 
 
-# Turkish-only letters, or question words for short questions typed without them.
-_TURKISH_RE = re.compile(r"[ığşĞŞİ]|(?i:\b(?:hangi|nedir|nerede|neler|kimdir|hizmet\w*)\b)")
+# Words that tell the two languages apart. Counting both sides matters: a single Turkish letter in
+# an English question (a name such as "İHA") must not make it Turkish, and a Turkish question
+# without ı/ğ/ş must not be taken for English.
+_EN_WORDS = frozenset(
+    "what which who whom whose when where how why does do did is are was were can could should would "
+    "will the of in on for to and or with about from by be this that these those it its our your".split()
+)
+_TR_WORDS = frozenset(
+    "hangi nedir nerede neler nelerdir kimdir kimler nasıl nasil kaç kac neden zaman midir mıdır mudur "
+    "için icin ile bir bu ve var yok verir misiniz mi mı mu mü olur olabilir hizmet hizmetleri".split()
+)
+
+
+def _question_language(question: str) -> str:
+    """Return "tr", "en", or "" when the question gives too little to tell."""
+    tokens = re.findall(r"[^\W\d_]+", question.replace("İ", "i").lower())
+    en = sum(t in _EN_WORDS for t in tokens)
+    tr = sum(t in _TR_WORDS or any(c in "ığşöüç" for c in t) for t in tokens)
+    if en > tr:
+        return "en"
+    if tr > en:
+        return "tr"
+    return ""
 
 
 def _build_prompt(
@@ -617,12 +638,13 @@ def _build_prompt(
     # The model sometimes answers a Turkish question in English. Do not repeat the refusal sentence
     # here: at the end of the prompt it made the model refuse questions the documents answer
     # (rule 4 of the system prompt already gives it).
-    if _TURKISH_RE.search(question):
+    language = _question_language(question)
+    if language == "tr":
         user += (
             "\nThe question is in Turkish. Write the whole answer in Turkish, translating any English "
             "text from the excerpts but keeping names and addresses exactly as written."
         )
-    else:
+    elif language == "en":
         user += (
             "\nThe question is in English. Write the whole answer in English, translating any Turkish "
             "text from the excerpts but keeping names exactly as written."
