@@ -74,7 +74,7 @@ def main() -> None:
         # If already exists, try logging in to confirm it is indeed admin
         if "already taken" in (err or ""):
             print(f"Username '{args.username}' already exists — attempting login to verify role...")
-            logged_in, login_err = login_user(args.username, password)
+            logged_in, login_err = login_user(args.email or args.username, password)
             if login_err or not logged_in:
                 print(f"ERROR: {login_err or 'Unknown login error'}", file=sys.stderr)
                 sys.exit(1)

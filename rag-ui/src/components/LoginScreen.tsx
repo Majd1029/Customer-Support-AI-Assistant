@@ -11,6 +11,8 @@ type Tab = 'login' | 'register';
 
 // A deployment whose accounts are created by an admin builds with VITE_SIGN_IN_ONLY=true.
 const SIGN_IN_ONLY = import.meta.env.VITE_SIGN_IN_ONLY === 'true';
+// A deployment limited to company email domains signs in by email, not username.
+const EMAIL_SIGN_IN = import.meta.env.VITE_EMAIL_SIGN_IN === 'true';
 
 export default function LoginScreen({ onLogin, onRegister, onGoogleLogin }: LoginScreenProps) {
   const [tab,       setTab]      = useState<Tab>('login');
@@ -103,16 +105,16 @@ export default function LoginScreen({ onLogin, onRegister, onGoogleLogin }: Logi
               className="block text-xs font-medium mb-1.5"
               style={{ color: 'var(--text-muted)' }}
             >
-              Username
+              {EMAIL_SIGN_IN ? 'Email' : 'Username'}
             </label>
             <input
               id="auth-username"
-              type="text"
+              type={EMAIL_SIGN_IN ? 'email' : 'text'}
               autoComplete="username"
               autoFocus
               value={username}
               onChange={e => setUsername(e.target.value)}
-              placeholder="e.g. john_doe"
+              placeholder={EMAIL_SIGN_IN ? 'name@sunandsun.com.tr' : 'e.g. john_doe'}
               className="w-full px-3 py-2.5 rounded-lg border text-sm outline-none transition-colors"
               style={{
                 background:   'rgba(255,255,255,0.06)',

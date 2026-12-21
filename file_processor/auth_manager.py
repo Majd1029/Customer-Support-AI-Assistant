@@ -175,11 +175,16 @@ _FALLBACK: dict[str, dict] = {}   # user_id → row dict
 
 # ── Allowed email domains ────────────────────────────────────────────────────
 _WRONG_DOMAIN = "Only company email addresses can use this assistant."
+_EMAIL_NEEDED = "Sign in with your full company email address."
+
+
+def _allowed_domains() -> set[str]:
+    return {d.strip().lower() for d in os.getenv("ALLOWED_EMAIL_DOMAINS", "").split(",") if d.strip()}
 
 
 def _email_allowed(email: str) -> bool:
     """True when ALLOWED_EMAIL_DOMAINS is unset, or the address is exactly on one of its domains."""
-    allowed = {d.strip().lower() for d in os.getenv("ALLOWED_EMAIL_DOMAINS", "").split(",") if d.strip()}
+    allowed = _allowed_domains()
     if not allowed:
         return True
     local, _, domain = email.strip().lower().rpartition("@")
@@ -260,8 +265,14 @@ def register_user(
 
 
 def login_user(username_or_email: str, password: str) -> tuple[Optional[dict], Optional[str]]:
-    """Returns (user_dict, None) on success or (None, error_string) on failure."""
+    """Returns (user_dict, None) on success or (None, error_string) on failure.
+
+    A deployment limited to company domains accepts only the email address, not the username.
+    """
     val = username_or_email.strip()
+    by_username = not _allowed_domains()
+    if not by_username and "@" not in val:
+        return None, _EMAIL_NEEDED
 
     if _PG_OK:
         try:
@@ -270,8 +281,8 @@ def login_user(username_or_email: str, password: str) -> tuple[Optional[dict], O
                     cur.execute(
                         """SELECT user_id, username, email, password_hash, role
                            FROM auth_users
-                           WHERE lower(username)=lower(%s) OR lower(email)=lower(%s)""",
-                        (val, val),
+                           WHERE lower(email)=lower(%s) OR (%s AND lower(username)=lower(%s))""",
+                        (val, by_username, val),
                     )
                     row = cur.fetchone()
         except Exception as e:
@@ -285,7 +296,7 @@ def login_user(username_or_email: str, password: str) -> tuple[Optional[dict], O
     else:
         found = next(
             (u for u in _FALLBACK.values()
-             if u["username"].lower() == val.lower()
+             if (by_username and u["username"].lower() == val.lower())
              or (u.get("email") and u["email"].lower() == val.lower())),
             None,
         )

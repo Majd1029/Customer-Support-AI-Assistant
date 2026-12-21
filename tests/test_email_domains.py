@@ -22,7 +22,14 @@ def test_company_addresses_can_have_an_account_and_sign_in(limited, domain):
     name = _name()
     user, err = am.create_staff_user(name, "pass1234", f"{name}@{domain}")
     assert err is None and user
-    assert am.login_user(name, "pass1234")[1] is None
+    assert am.login_user(f"{name}@{domain}", "pass1234")[1] is None
+
+
+def test_a_username_alone_cannot_sign_in(limited):
+    name = _name()
+    am.create_staff_user(name, "pass1234", f"{name}@sunandsun.com.tr")
+    user, err = am.login_user(name, "pass1234")
+    assert user is None and "full company email" in err
 
 
 @pytest.mark.parametrize("email", [
@@ -38,7 +45,7 @@ def test_an_older_account_outside_the_domains_cannot_sign_in(monkeypatch):
     name = _name()
     am.create_staff_user(name, "pass1234", f"{name}@gmail.com")
     monkeypatch.setenv("ALLOWED_EMAIL_DOMAINS", DOMAINS)
-    user, err = am.login_user(name, "pass1234")
+    user, err = am.login_user(f"{name}@gmail.com", "pass1234")
     assert user is None and "company email" in err
 
 
