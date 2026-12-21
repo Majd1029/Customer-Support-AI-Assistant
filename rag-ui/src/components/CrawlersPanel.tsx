@@ -801,7 +801,7 @@ function DriveFilesSection({
           {files.length > 0 && (
             <span
               className="px-1.5 py-0.5 rounded-full text-[10px] font-semibold"
-              style={{ background: 'rgba(99,102,241,0.2)', color: 'var(--accent)' }}
+              style={{ background: 'rgba(var(--accent-rgb), 0.2)', color: 'var(--accent)' }}
             >
               {files.length}
             </span>
@@ -998,7 +998,7 @@ function StartButton({ disabled }: { disabled: boolean }) {
       disabled={disabled}
       className="flex items-center justify-center gap-2 w-full py-2.5 rounded-lg text-sm font-medium transition-colors mt-1"
       style={{
-        background: disabled ? 'rgba(99,102,241,0.35)' : 'var(--accent)',
+        background: disabled ? 'rgba(var(--accent-rgb), 0.35)' : 'var(--accent)',
         color:      disabled ? 'rgba(255,255,255,0.45)' : 'white',
         cursor:     disabled ? 'not-allowed' : 'pointer',
       }}

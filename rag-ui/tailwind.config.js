@@ -4,10 +4,10 @@ export default {
   theme: {
     extend: {
       colors: {
-        accent: '#5b6af0',
-        'accent-hover': '#4a58e0',
-        base: '#0f1117',
-        sidebar: '#16181f',
+        accent: '#0d4473',
+        'accent-hover': '#0a355a',
+        base: '#0b1c2e',
+        sidebar: '#0b1c2e',
       },
       fontFamily: {
         sans: ['DM Sans', 'sans-serif'],

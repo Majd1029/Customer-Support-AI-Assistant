@@ -72,7 +72,7 @@ function SourceChip({ source, index }: { source: Source; index: number }) {
         {/* Citation index badge */}
         <div
           className="flex items-center justify-center w-4 h-4 rounded text-[10px] font-bold flex-shrink-0 mt-0.5"
-          style={{ background: 'rgba(99,102,241,0.12)', color: 'var(--accent)' }}
+          style={{ background: 'rgba(var(--accent-rgb), 0.12)', color: 'var(--accent)' }}
         >
           {index}
         </div>
@@ -92,7 +92,7 @@ function SourceChip({ source, index }: { source: Source; index: number }) {
             {source.page != null && (
               <span
                 className="px-1 rounded font-mono"
-                style={{ background: 'rgba(99,102,241,0.08)', color: 'var(--accent)' }}
+                style={{ background: 'rgba(var(--accent-rgb), 0.08)', color: 'var(--accent)' }}
               >
                 p.{source.page}
               </span>
@@ -166,7 +166,7 @@ function SourceChip({ source, index }: { source: Source; index: number }) {
               opacity:         0.85,
               maxHeight:       '120px',
               overflowY:       'auto',
-              background:      'rgba(99,102,241,0.04)',
+              background:      'rgba(var(--accent-rgb), 0.04)',
               borderRadius:    '6px',
               padding:         '8px',
               borderLeft:      '2px solid var(--accent)',

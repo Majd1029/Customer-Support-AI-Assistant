@@ -383,7 +383,7 @@ export default function InputBar({
                       className="w-full flex items-center gap-2 px-3 py-2 text-left text-xs transition-colors"
                       style={{
                         background: scope.doc === doc
-                          ? 'rgba(99,102,241,0.15)'
+                          ? 'rgba(var(--accent-rgb), 0.15)'
                           : 'transparent',
                         color: 'var(--text-on-dark)',
                       }}
@@ -462,7 +462,7 @@ export default function InputBar({
             background: 'transparent',
           }}
           onMouseEnter={e => {
-            if (!busy) (e.currentTarget as HTMLButtonElement).style.background = 'rgba(99,102,241,0.08)';
+            if (!busy) (e.currentTarget as HTMLButtonElement).style.background = 'rgba(var(--accent-rgb), 0.08)';
           }}
           onMouseLeave={e => {
             (e.currentTarget as HTMLButtonElement).style.background = 'transparent';
@@ -612,21 +612,21 @@ function UploadBanner({
         return {
           icon: <Loader size={13} className="animate-spin" />,
           text: `Uploading ${status.filename}…`,
-          bg:   'rgba(99,102,241,0.08)',
+          bg:   'rgba(var(--accent-rgb), 0.08)',
           fg:   'var(--accent)',
         };
       case 'processing':
         return {
           icon: <Loader size={13} className="animate-spin" />,
           text: `Extracting ${status.filename}… (may take a minute for scanned PDFs)`,
-          bg:   'rgba(99,102,241,0.08)',
+          bg:   'rgba(var(--accent-rgb), 0.08)',
           fg:   'var(--accent)',
         };
       case 'indexing':
         return {
           icon: <Loader size={13} className="animate-spin" />,
           text: `Indexing ${status.filename}…`,
-          bg:   'rgba(99,102,241,0.08)',
+          bg:   'rgba(var(--accent-rgb), 0.08)',
           fg:   'var(--accent)',
         };
       case 'done':

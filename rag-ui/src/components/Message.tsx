@@ -55,7 +55,7 @@ function SourcePopover({
             {source.page != null && (
               <span
                 className="px-1 rounded font-mono text-[10px]"
-                style={{ background: 'rgba(99,102,241,0.15)', color: 'var(--accent)' }}
+                style={{ background: 'rgba(var(--accent-rgb), 0.15)', color: 'var(--accent)' }}
               >
                 p.{source.page}
               </span>
@@ -146,9 +146,9 @@ function CitationChip({
       <button
         className="inline-flex items-center gap-1 mx-0.5 px-1.5 py-0.5 rounded text-xs font-medium transition-colors"
         style={{
-          background: open ? 'var(--accent)' : 'rgba(99,102,241,0.1)',
+          background: open ? 'var(--accent)' : 'rgba(var(--accent-rgb), 0.1)',
           color:      open ? 'white' : 'var(--accent)',
-          border:     `1px solid ${open ? 'var(--accent)' : 'rgba(99,102,241,0.25)'}`,
+          border:     `1px solid ${open ? 'var(--accent)' : 'rgba(var(--accent-rgb), 0.25)'}`,
         }}
         onClick={() => setOpen(v => !v)}
         title={matched ? 'Click to view excerpt' : `${filename}, p.${page}`}
@@ -297,15 +297,7 @@ function Avatar({ role, username }: { role: 'user' | 'assistant'; username?: str
     );
   }
   return (
-    <div
-      className="w-7 h-7 rounded-full flex items-center justify-center flex-shrink-0"
-      style={{ background: 'rgba(99,102,241,0.12)', border: '1px solid rgba(99,102,241,0.2)' }}
-    >
-      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" strokeWidth="2.5">
-        <circle cx="12" cy="12" r="3"/>
-        <path d="M12 2v3m0 14v3M2 12h3m14 0h3m-4.22-7.78-2.12 2.12M6.34 17.66l-2.12 2.12m14.14 0-2.12-2.12M6.34 6.34 4.22 4.22"/>
-      </svg>
-    </div>
+    <img src="/logo.png" alt="" className="w-7 h-7 flex-shrink-0" />
   );
 }
 
@@ -395,7 +387,7 @@ export default function MessageComponent({ message, username, onFeedback }: Mess
                   background: 'var(--bg-user-bubble)',
                   color:      'var(--text-on-dark)',
                   borderBottomRightRadius: '4px',
-                  boxShadow: '0 1px 4px rgba(99,102,241,0.18)',
+                  boxShadow: '0 1px 4px rgba(var(--accent-rgb), 0.18)',
                 }
               : {
                   background:  'var(--bg-ai-bubble)',

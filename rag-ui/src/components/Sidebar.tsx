@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef } from 'react';
 import {
-  BookOpen, Plus, MessageSquare, Settings2, X, LogOut, Trash2,
+  Plus, MessageSquare, Settings2, X, LogOut, Trash2,
   Sun, Moon, Bell, Info, FolderOpen, Link2, Check, Pencil,
 } from 'lucide-react';
 import type { Session, Settings, HealthStatus, User } from '../types';
@@ -54,7 +54,7 @@ export default function Sidebar({
     <>
       <aside
         className={[
-          'flex flex-col h-full w-[260px] flex-shrink-0',
+          'on-navy flex flex-col h-full w-[260px] flex-shrink-0',
           'fixed top-0 left-0 z-20 md:static md:translate-x-0',
           'transition-transform duration-300 ease-in-out',
           open ? 'translate-x-0' : '-translate-x-full',
@@ -63,14 +63,9 @@ export default function Sidebar({
       >
         {/* ── Logo row ─────────────────────────────────────────────────────── */}
         <div className="flex items-center gap-2.5 px-5 pt-5 pb-4">
-          <div
-            className="flex items-center justify-center w-8 h-8 rounded-lg flex-shrink-0"
-            style={{ background: 'var(--accent)' }}
-          >
-            <BookOpen size={15} color="white" />
-          </div>
-          <span className="font-semibold text-sm" style={{ color: 'var(--text-on-dark)' }}>
-            Sun and Sun Support
+          <img src="/logo.png" alt="" className="w-10 h-10 flex-shrink-0" />
+          <span className="wordmark font-semibold text-sm leading-tight" style={{ color: 'var(--text-on-dark)' }}>
+            Sun & Sun Support
           </span>
           <div className="ml-auto flex items-center gap-2">
             <StatusDot status={health} />
@@ -118,7 +113,7 @@ export default function Sidebar({
                       className="group relative flex items-center rounded-lg transition-colors"
                       style={{
                         background: active
-                          ? 'rgba(99,102,241,0.15)'
+                          ? 'rgba(var(--accent-rgb), 0.15)'
                           : hovered ? 'rgba(255,255,255,0.05)' : 'transparent',
                         borderLeft: active ? '2px solid var(--accent)' : '2px solid transparent',
                         paddingLeft: active ? '0' : '0',
@@ -278,7 +273,7 @@ export default function Sidebar({
                 <span
                   className="flex-shrink-0 text-xs font-semibold px-1.5 py-0.5 rounded"
                   style={{
-                    background: 'rgba(99,102,241,0.18)',
+                    background: 'rgba(var(--accent-rgb), 0.18)',
                     color: 'var(--accent)',
                     fontSize: '10px',
                     letterSpacing: '0.04em',
@@ -500,7 +495,7 @@ function Section({
         {badge && (
           <span
             className="text-[10px] font-bold px-1.5 py-0.5 rounded"
-            style={{ background: 'rgba(99,102,241,0.25)', color: 'var(--accent)' }}
+            style={{ background: 'rgba(var(--accent-rgb), 0.25)', color: 'var(--accent)' }}
           >
             {badge}
           </span>

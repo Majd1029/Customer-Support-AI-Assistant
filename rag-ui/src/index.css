@@ -7,25 +7,25 @@
 /* ── Design tokens (light/default — sidebar is always dark) ─────────────────── */
 :root {
   /* Structural backgrounds */
-  --bg-base:        #111318;
-  --bg-sidebar:     #111318;
-  --bg-chat:        #ffffff;
-  --bg-user-bubble: #6366f1;
-  --bg-ai-bubble:   #f6f7f9;
+  --bg-base:        #0b1c2e;
+  --bg-sidebar:     #0b1c2e;
+  --bg-chat:        #fbfaf8;
+  --bg-user-bubble: #0d4473;
+  --bg-ai-bubble:   #f1efec;
 
   /* Accent */
-  --accent:         #6366f1;
-  --accent-hover:   #4f51d4;
-  --accent-rgb:     99, 102, 241;
+  --accent:         #0d4473;
+  --accent-hover:   #0a355a;
+  --accent-rgb:     13, 68, 115;
 
   /* Text */
-  --text-primary:   #111318;
+  --text-primary:   #222224;
   --text-muted:     #6b7280;
-  --text-on-dark:   #e4e6f0;
-  --text-sidebar-muted: rgba(160, 163, 185, 0.75);
+  --text-on-dark:   #f5f4f2;
+  --text-sidebar-muted: rgba(190, 204, 220, 0.75);
 
   /* Borders */
-  --border:         #e5e7eb;
+  --border:         #e4e1dc;
   --border-dark:    rgba(255, 255, 255, 0.07);
 
   /* Status */
@@ -34,11 +34,11 @@
   --danger:         #ef4444;
 
   /* Metadata badge tokens */
-  --badge-bg:       #f0f1f3;
+  --badge-bg:       #eeece8;
   --badge-warn-bg:  rgba(239,68,68,0.09);
 
   /* Eval panel */
-  --eval-bg:        #f9fafb;
+  --eval-bg:        #f6f4f1;
   --eval-hover:     rgba(0,0,0,0.04);
 
   /* Verdict badge tokens */
@@ -52,11 +52,11 @@
   --verdict-info-fg:    #c2410c;
 
   /* Prose code */
-  --prose-code-bg:   rgba(99,102,241,0.08);
-  --prose-code-fg:   #4f51d4;
-  --prose-pre-bg:    #1a1c27;
+  --prose-code-bg:   rgba(var(--accent-rgb), 0.08);
+  --prose-code-fg:   #0d4473;
+  --prose-pre-bg:    #12233a;
   --prose-pre-fg:    #e4e6f0;
-  --prose-th-bg:     #f4f5f7;
+  --prose-th-bg:     #efedea;
 
   /* Sidebar dimensions */
   --sidebar-width: 256px;
@@ -64,16 +64,20 @@
 
 /* ── Dark theme (chat area only) ─────────────────────────────────────────────── */
 [data-theme="dark"] {
-  --bg-chat:        #0c0e16;
-  --bg-ai-bubble:   #181a26;
-  --text-primary:   #e2e4ef;
-  --text-muted:     #8b90a8;
-  --border:         #252836;
+  --bg-chat:        #0e1520;
+  --accent:         #3a78b5;
+  --accent-hover:   #31689e;
+  --accent-rgb:     58, 120, 181;
+  --bg-user-bubble: #1d5a8f;
+  --bg-ai-bubble:   #18212f;
+  --text-primary:   #e8e6e2;
+  --text-muted:     #93a0b4;
+  --border:         #253044;
 
   --badge-bg:       rgba(255,255,255,0.06);
   --badge-warn-bg:  rgba(239,68,68,0.14);
 
-  --eval-bg:        #181a26;
+  --eval-bg:        #18212f;
   --eval-hover:     rgba(255,255,255,0.04);
 
   --verdict-pass-bg:    rgba(34,197,94,0.12);
@@ -85,9 +89,22 @@
   --verdict-info-bg:    rgba(249,115,22,0.13);
   --verdict-info-fg:    #fb923c;
 
-  --prose-code-bg:  rgba(99,102,241,0.14);
-  --prose-code-fg:  #9295f8;
-  --prose-th-bg:    #1e2030;
+  --prose-code-bg:  rgba(var(--accent-rgb), 0.18);
+  --prose-code-fg:  #8fbce6;
+  --prose-th-bg:    #1e2a3d;
+}
+
+/* Surfaces that are always navy need a lighter blue than the light theme's accent. */
+.on-navy {
+  --accent:       #3a78b5;
+  --accent-hover: #31689e;
+  --accent-rgb:   58, 120, 181;
+}
+
+/* The wordmark echoes the serif lettering of the company logo. */
+.wordmark {
+  font-family: 'Trajan Pro', Cinzel, Georgia, 'Times New Roman', serif;
+  letter-spacing: 0.02em;
 }
 
 /* ── Base ─────────────────────────────────────────────────────────────────────── */

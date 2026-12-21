@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { BookOpen, Lock, AlertCircle, Loader2 } from 'lucide-react';
+import { Lock, AlertCircle, Loader2 } from 'lucide-react';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import type { Source } from '../types';
@@ -54,14 +54,9 @@ export default function SharedView({ shareToken }: SharedViewProps) {
         }}
       >
         <div className="flex items-center gap-2.5">
-          <div
-            className="flex items-center justify-center w-7 h-7 rounded-lg flex-shrink-0"
-            style={{ background: 'var(--accent)' }}
-          >
-            <BookOpen size={13} color="white" />
-          </div>
+          <img src="/logo.png" alt="" className="w-8 h-8 flex-shrink-0" />
           <span className="font-semibold text-sm" style={{ color: 'var(--text-on-dark)' }}>
-            Sun and Sun Support
+            Sun & Sun Support
           </span>
           {conv && (
             <>
@@ -212,7 +207,7 @@ function ErrorState({ type }: { type: string }) {
         className="text-sm underline hover:opacity-80 transition-opacity"
         style={{ color: 'var(--accent)' }}
       >
-        Go to Sun and Sun Support
+        Go to Sun & Sun Support
       </a>
     </div>
   );

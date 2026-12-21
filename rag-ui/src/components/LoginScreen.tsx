@@ -1,5 +1,5 @@
 import { useState, useCallback } from 'react';
-import { BookOpen, Eye, EyeOff } from 'lucide-react';
+import { Eye, EyeOff } from 'lucide-react';
 
 interface LoginScreenProps {
   onLogin:       (username: string, password: string) => Promise<string | null>;
@@ -43,7 +43,7 @@ export default function LoginScreen({ onLogin, onRegister, onGoogleLogin }: Logi
 
   return (
     <div
-      className="flex items-center justify-center h-full px-4"
+      className="on-navy flex items-center justify-center h-full px-4"
       style={{ background: 'var(--bg-base)' }}
     >
       <div
@@ -54,18 +54,13 @@ export default function LoginScreen({ onLogin, onRegister, onGoogleLogin }: Logi
         }}
       >
         {/* Logo */}
-        <div className="flex items-center justify-center gap-2.5 mb-7">
-          <div
-            className="flex items-center justify-center w-10 h-10 rounded-xl"
-            style={{ background: 'var(--accent)' }}
-          >
-            <BookOpen size={18} color="white" />
-          </div>
+        <div className="flex flex-col items-center gap-3 mb-7">
+          <img src="/logo.png" alt="" className="w-24 h-24 flex-shrink-0" />
           <span
-            className="text-xl font-bold"
+            className="wordmark text-xl font-bold"
             style={{ color: 'var(--text-on-dark)' }}
           >
-            Sun and Sun Support
+            Sun & Sun Support
           </span>
         </div>
 

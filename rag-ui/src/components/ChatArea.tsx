@@ -71,25 +71,7 @@ function EmptyState(_props: { onExampleClick: (q: string) => void }) {
       className="flex flex-col items-center justify-center min-h-full px-6 py-16 text-center"
       style={{ minHeight: 'calc(100vh - 180px)' }}
     >
-      {/* Inline SVG illustration */}
-      <svg
-        width="88"
-        height="88"
-        viewBox="0 0 88 88"
-        fill="none"
-        xmlns="http://www.w3.org/2000/svg"
-        aria-hidden="true"
-      >
-        <rect x="10" y="6" width="50" height="64" rx="7" fill="rgba(99,102,241,0.08)" stroke="#6366f1" strokeWidth="2" />
-        <rect x="20" y="20" width="30" height="3.5" rx="1.75" fill="#6366f1" opacity="0.5" />
-        <rect x="20" y="30" width="22" height="3" rx="1.5" fill="#6366f1" opacity="0.35" />
-        <rect x="20" y="39" width="26" height="3" rx="1.5" fill="#6366f1" opacity="0.3" />
-        <rect x="20" y="48" width="18" height="3" rx="1.5" fill="#6366f1" opacity="0.2" />
-        {/* Magnifier */}
-        <circle cx="64" cy="60" r="18" fill="#6366f1" />
-        <circle cx="64" cy="60" r="8" stroke="white" strokeWidth="2.5" fill="none" />
-        <line x1="70" y1="66" x2="78" y2="74" stroke="white" strokeWidth="3" strokeLinecap="round" />
-      </svg>
+      <img src="/logo.png" alt="Sun & Sun" width={120} height={120} />
 
       <h2
         className="mt-6 text-xl font-semibold"
