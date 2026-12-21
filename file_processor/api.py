@@ -760,7 +760,8 @@ async def health():
         try:
             api_key = os.getenv("GROQ_API_KEY", "")
             if not api_key:
-                return {"status": "down", "error": "GROQ_API_KEY not set"}
+                # Not configured is a choice (a local-only deployment), not a fault.
+                return {"status": "off", "detail": "GROQ_API_KEY not set"}
             async with httpx.AsyncClient(timeout=5.0) as client:
                 r = await client.get(
                     "https://api.groq.com/openai/v1/models",
@@ -834,7 +835,7 @@ async def health():
     # Ollama is only a fallback for answer generation / OCR, so it doesn't
     # degrade the overall status while Groq is serving those requests.
     optional = {"ollama"} if services["groq"].get("status") == "ok" else set()
-    degraded = [k for k, v in services.items() if v.get("status") != "ok" and k not in optional]
+    degraded = [k for k, v in services.items() if v.get("status") not in ("ok", "off") and k not in optional]
 
     # Memory backend info (no network round-trip needed)
     try:
