@@ -17,7 +17,8 @@ services:
       context: ../..
       dockerfile: deploy/company-server/web.Dockerfile
       args:
-        VITE_API_URL: http://localhost:${WEB_PORT:-8180}/api
+        VITE_API_URL: /api   # relative, so the app works on whatever address it is reached by
+        VITE_SIGN_IN_ONLY: "true"   # accounts are created with scripts/create_admin.py
     image: sunandsun-support-web
     ports: ["127.0.0.1:${WEB_PORT:-8180}:80"]
     depends_on: [api]
@@ -69,6 +70,19 @@ services:
       ollama: { condition: service_started }
     mem_limit: 12g
     cpus: 6
+
+  # Gives the app an address on the company domain. Off unless started with --profile tunnel.
+  # The address, and who may open it, are set in Cloudflare; no port is opened on this server.
+  tunnel:
+    <<: *shared
+    image: cloudflare/cloudflared:2026.9.3
+    profiles: [tunnel]
+    command: tunnel --no-autoupdate run
+    environment:
+      TUNNEL_TOKEN: ${TUNNEL_TOKEN:-}
+    depends_on: [web]
+    mem_limit: 256m
+    cpus: 0.5
 
   ollama:
     <<: *shared

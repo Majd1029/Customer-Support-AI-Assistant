@@ -9,6 +9,9 @@ interface LoginScreenProps {
 
 type Tab = 'login' | 'register';
 
+// A deployment whose accounts are created by an admin builds with VITE_SIGN_IN_ONLY=true.
+const SIGN_IN_ONLY = import.meta.env.VITE_SIGN_IN_ONLY === 'true';
+
 export default function LoginScreen({ onLogin, onRegister, onGoogleLogin }: LoginScreenProps) {
   const [tab,       setTab]      = useState<Tab>('login');
   const [username,  setUsername] = useState('');
@@ -65,7 +68,7 @@ export default function LoginScreen({ onLogin, onRegister, onGoogleLogin }: Logi
         </div>
 
         {/* Tab bar */}
-        <div
+        {!SIGN_IN_ONLY && <div
           className="flex rounded-xl p-1 mb-6"
           style={{ background: 'rgba(255,255,255,0.05)' }}
         >
@@ -89,7 +92,7 @@ export default function LoginScreen({ onLogin, onRegister, onGoogleLogin }: Logi
               {t === 'login' ? 'Sign in' : 'Create account'}
             </button>
           ))}
-        </div>
+        </div>}
 
         {/* Form */}
         <form onSubmit={handleSubmit} className="space-y-4">
@@ -195,6 +198,7 @@ export default function LoginScreen({ onLogin, onRegister, onGoogleLogin }: Logi
           </button>
         </form>
 
+        {!SIGN_IN_ONLY && <>
         {/* ── Divider ───────────────────────────────────────────────── */}
         <div className="flex items-center gap-3 my-4">
           <div className="flex-1 h-px" style={{ background: 'var(--border-dark)' }} />
@@ -243,6 +247,7 @@ export default function LoginScreen({ onLogin, onRegister, onGoogleLogin }: Logi
         <p className="text-center text-xs mt-3" style={{ color: '#3a3d50', fontSize: '0.68rem' }}>
           Accounts are stored locally in this browser only.
         </p>
+        </>}
 
       </div>
     </div>

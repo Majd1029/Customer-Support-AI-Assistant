@@ -154,7 +154,7 @@ export function useAuth() {
     }
 
     const handler = (e: MessageEvent) => {
-      if (e.origin !== new URL(API_URL).origin && e.origin !== window.location.origin) return;
+      if (e.origin !== new URL(API_URL, window.location.origin).origin && e.origin !== window.location.origin) return;
       const msg = e.data as { type?: string; user?: { user_id: string; username: string; email: string; token: string; role?: 'user' | 'admin' }; error?: string };
       if (msg?.type !== 'google_auth') return;
       window.removeEventListener('message', handler);
