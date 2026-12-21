@@ -46,6 +46,8 @@ services:
       QWEN_MODEL: ${LLM_MODEL:-qwen2.5:7b}
       OLLAMA_NO_THINK: ${OLLAMA_NO_THINK:-}
       CORS_ORIGINS: http://localhost:${WEB_PORT:-8180}
+      # Only addresses on these domains can be given an account or sign in.
+      ALLOWED_EMAIL_DOMAINS: sunandsun.com.tr,sundanismanlik.net
       LANGCHAIN_TRACING_V2: "false"
       SUPPORT_KNOWLEDGE_DIR: /data/knowledge
       # Local re-ranker (only used when a request sets rerank). Default model unchanged.

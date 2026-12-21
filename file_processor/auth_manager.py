@@ -173,6 +173,19 @@ _PG_OK = _ensure_tables()
 _FALLBACK: dict[str, dict] = {}   # user_id → row dict
 
 
+# ── Allowed email domains ────────────────────────────────────────────────────
+_WRONG_DOMAIN = "Only company email addresses can use this assistant."
+
+
+def _email_allowed(email: str) -> bool:
+    """True when ALLOWED_EMAIL_DOMAINS is unset, or the address is exactly on one of its domains."""
+    allowed = {d.strip().lower() for d in os.getenv("ALLOWED_EMAIL_DOMAINS", "").split(",") if d.strip()}
+    if not allowed:
+        return True
+    local, _, domain = email.strip().lower().rpartition("@")
+    return bool(local) and domain in allowed
+
+
 # ── Public API ────────────────────────────────────────────────────────────────
 
 def _create_user_internal(
@@ -191,6 +204,8 @@ def _create_user_internal(
         return None, "Username must be at least 2 characters"
     if len(password) < 4:
         return None, "Password must be at least 4 characters"
+    if not _email_allowed(email):
+        return None, _WRONG_DOMAIN
 
     user_id = str(uuid.uuid4())
     ph      = _hash_password(password)
@@ -281,6 +296,10 @@ def login_user(username_or_email: str, password: str) -> tuple[Optional[dict], O
         uid, uname, em = found["user_id"], found["username"], found.get("email") or ""
         role = found.get("role", "user")
 
+    # Checked after the password, so the answer tells a stranger nothing about an account.
+    if not _email_allowed(em or ""):
+        return None, _WRONG_DOMAIN
+
     token = _make_token(uid, uname, em or "", role)
     return {"user_id": uid, "username": uname, "email": em or "", "role": role, "token": token}, None
 
@@ -292,6 +311,8 @@ def get_or_create_google_user(
 
     Returns user_dict, or None on error or when no account exists and allow_create is False.
     """
+    if not _email_allowed(email):
+        return None
     if _PG_OK:
         try:
             with _get_conn() as conn:
