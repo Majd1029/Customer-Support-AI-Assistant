@@ -21,6 +21,27 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 from file_processor.folder_ingest import check_upload_reply, ingest_folder  # noqa: E402
 
 
+def api_calls(api: str, key: str):
+    """The upload and remove calls; documents loaded this way are shared with every signed-in user."""
+    headers = {"X-API-Key": key}
+
+    def upload(name: str, path: Path) -> None:
+        with path.open("rb") as handle:
+            reply = httpx.post(
+                f"{api}/upload", headers=headers, timeout=900,
+                files={"file": (name, handle)}, data={"caption": "false", "is_public": "true"},
+            )
+        reply.raise_for_status()
+        check_upload_reply(reply.json())
+        print(f"  uploaded {name}")
+
+    def remove(name: str) -> None:
+        httpx.delete(f"{api}/index/{name}", headers=headers, timeout=120).raise_for_status()
+        print(f"  removed  {name}")
+
+    return upload, remove
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--dir", default=os.environ.get("SUPPORT_KNOWLEDGE_DIR", "/data/knowledge"))
@@ -34,21 +55,7 @@ def main() -> int:
     if not key:
         print("API_KEY is not set")
         return 2
-    headers = {"X-API-Key": key}
-
-    def upload(name: str, path: Path) -> None:
-        with path.open("rb") as handle:
-            reply = httpx.post(
-                f"{args.api}/upload", headers=headers, timeout=900,
-                files={"file": (name, handle)}, data={"caption": "false", "is_public": "true"},
-            )
-        reply.raise_for_status()
-        check_upload_reply(reply.json())
-        print(f"  uploaded {name}")
-
-    def remove(name: str) -> None:
-        httpx.delete(f"{args.api}/index/{name}", headers=headers, timeout=120).raise_for_status()
-        print(f"  removed  {name}")
+    upload, remove = api_calls(args.api, key)
 
     report = ingest_folder(
         Path(args.dir), Path(args.manifest), upload, remove,
