@@ -109,6 +109,7 @@ def _no_real_accounts():
     import os
     import file_processor.auth_manager as am
     os.environ["ALLOW_SELF_REGISTER"] = "true"  # test_signup covers the closed default
+    os.environ["ALLOW_PUBLIC_SHARING"] = "true"  # test_public_sharing covers the closed default
     import file_processor.conversation_store as cs
     previous = am._PG_OK, cs._PG_OK
     am._PG_OK = cs._PG_OK = False

@@ -8,6 +8,8 @@ import StatusDot from './StatusDot';
 import CrawlersPanel from './CrawlersPanel';
 import { authHeader } from '../utils/auth';
 
+// Share links open without signing in; a deployment that keeps them off builds with VITE_NO_SHARING=true.
+const SHARING_OFF = import.meta.env.VITE_NO_SHARING === 'true';
 const API_URL = (import.meta.env.VITE_API_URL as string | undefined) ?? 'http://localhost:8000';
 
 interface SidebarProps {
@@ -180,23 +182,25 @@ export default function Sidebar({
                             </button>
                           )}
                           {/* Share button */}
-                          <button
-                            onClick={async e => {
-                              e.stopPropagation();
-                              const url = await onShareSession(s.id);
-                              if (url) {
-                                await navigator.clipboard.writeText(url).catch(() => {});
-                                setCopiedSession(s.id);
-                                setTimeout(() => setCopiedSession(null), 2000);
-                              }
-                            }}
-                            className="p-1.5 rounded opacity-0 group-hover:opacity-100 transition-opacity"
-                            style={{ color: copiedSession === s.id ? 'var(--accent)' : 'var(--text-muted)' }}
-                            title={copiedSession === s.id ? 'Link copied!' : 'Share conversation'}
-                            aria-label="Share conversation"
-                          >
-                            {copiedSession === s.id ? <Check size={12} /> : <Link2 size={12} />}
-                          </button>
+                          {!SHARING_OFF && (
+                            <button
+                              onClick={async e => {
+                                e.stopPropagation();
+                                const url = await onShareSession(s.id);
+                                if (url) {
+                                  await navigator.clipboard.writeText(url).catch(() => {});
+                                  setCopiedSession(s.id);
+                                  setTimeout(() => setCopiedSession(null), 2000);
+                                }
+                              }}
+                              className="p-1.5 rounded opacity-0 group-hover:opacity-100 transition-opacity"
+                              style={{ color: copiedSession === s.id ? 'var(--accent)' : 'var(--text-muted)' }}
+                              title={copiedSession === s.id ? 'Link copied!' : 'Share conversation'}
+                              aria-label="Share conversation"
+                            >
+                              {copiedSession === s.id ? <Check size={12} /> : <Link2 size={12} />}
+                            </button>
+                          )}
                           {/* Delete button */}
                           <button
                             onClick={e => {

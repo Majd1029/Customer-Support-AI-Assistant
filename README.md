@@ -201,6 +201,7 @@ cp .env.example .env
 | `REDIS_URL` | Redis URL, e.g. `redis://localhost:6379/0` (optional) |
 | `LANGSMITH_API_KEY` | LangSmith key for tracing (optional) |
 | `JWT_SECRET` | Secret key for JWT token signing |
+| `ALLOW_PUBLIC_SHARING` | Set to `true` to allow conversation links that open without signing in (default: off). |
 | `ALLOW_SELF_REGISTER` | Set to `true` to reopen public sign-up (default: closed). Create staff with `python scripts/create_admin.py --username NAME --email EMAIL --staff` |
 | `API_KEY` | Service key for running the crawlers from the command line (optional; the UI crawls work without it) |
 | `SUPPORT_GMAIL_QUERY` | Gmail search query for the shared support inbox (required for crawls) |

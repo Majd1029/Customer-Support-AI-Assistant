@@ -689,6 +689,12 @@ def _self_register_allowed() -> bool:
     return os.environ.get("ALLOW_SELF_REGISTER", "").strip().lower() == "true"
 
 
+def _require_public_sharing() -> None:
+    """A share link opens without signing in, so sharing is off unless ALLOW_PUBLIC_SHARING=true."""
+    if os.environ.get("ALLOW_PUBLIC_SHARING", "").strip().lower() != "true":
+        raise HTTPException(403, "Sharing conversations by link is turned off.")
+
+
 # ── Routes ────────────────────────────────────────────────────────────────────
 
 @app.get("/", response_class=HTMLResponse)
@@ -2080,7 +2086,8 @@ async def delete_conversation(
     return {"ok": ok}
 
 
-@app.post("/conversations/{session_id}/share", dependencies=[Depends(require_login)])
+@app.post("/conversations/{session_id}/share",
+          dependencies=[Depends(require_login), Depends(_require_public_sharing)])
 async def share_conversation_endpoint(
     session_id:   str,
     current_user: dict = Depends(require_user),
@@ -2096,7 +2103,7 @@ async def share_conversation_endpoint(
     return {"share_token": token, "share_url": share_url}
 
 
-@app.get("/shared/{share_token}")
+@app.get("/shared/{share_token}", dependencies=[Depends(_require_public_sharing)])
 async def get_shared_conversation_endpoint(share_token: str):
     """Return a shared conversation by its share token.
 

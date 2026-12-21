@@ -19,6 +19,7 @@ services:
       args:
         VITE_API_URL: /api   # relative, so the app works on whatever address it is reached by
         VITE_SIGN_IN_ONLY: "true"   # accounts are created with scripts/create_admin.py
+        VITE_NO_SHARING: "true"     # the API refuses share links unless ALLOW_PUBLIC_SHARING=true
     image: sunandsun-support-web
     ports: ["127.0.0.1:${WEB_PORT:-8180}:80"]
     depends_on: [api]
